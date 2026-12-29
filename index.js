@@ -3,8 +3,10 @@ const http = require('http');
 
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
-const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
+
+// ID do grupo ou do seu chat onde você quer receber APENAS o aviso
+const NOTIFY_CHAT_ID = process.env.NOTIFY_CHAT_ID || 'SEU_ID_DO_GRUPO_AQUI';
 
 if (!TOKEN) {
   console.error('Erro: defina BOT_TOKEN ou TELEGRAM_BOT_TOKEN nas variáveis de ambiente.');
@@ -21,9 +23,6 @@ server.listen(PORT, '0.0.0.0', () => {
 });
 
 const bot = new TelegramBot(TOKEN, { polling: true });
-
-// Contador de acessos (reseta se o servidor reiniciar)
-let totalClicks = 0;
 
 const photos = [
   'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
@@ -57,25 +56,6 @@ const salesText = [
   'Thiago Moreno'
 ].join('\n');
 
-async function notifyAdmin(msg) {
-  totalClicks += 1;
-  const userName = msg.from?.first_name || 'Sem nome';
-  const username = msg.from?.username ? `@${msg.from.username}` : 'sem @';
-  const userId = msg.from?.id || 'desconhecido';
-  const now = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-
-  const logMessage = `📊 Novo acesso #${totalClicks}\n👤 ${userName} (${username})\n🆔 ID: ${userId}\n🕒 ${now}`;
-  console.log(logMessage);
-
-  if (ADMIN_CHAT_ID) {
-    try {
-      await bot.sendMessage(ADMIN_CHAT_ID, logMessage);
-    } catch (err) {
-      console.error('Erro ao notificar admin:', err.message);
-    }
-  }
-}
-
 async function sendSalesFlow(chatId) {
   try {
     await bot.sendMediaGroup(
@@ -102,23 +82,47 @@ async function sendSalesFlow(chatId) {
     });
   }
 
-  await bot.sendMessage(chatId, 'FINALIZE O PAGAMENTO E ENVIO O COMPROVANTE', {
+  await bot.sendMessage(chatId, 'Finalize seu pagamento e envie o comprovante:', {
     reply_markup: {
       inline_keyboard: [
-        [{ text: '🔥 CLIQUE AQUI 🔥', url: TELEGRAM_CONTACT_URL }]
+        [{ text: 'Clique aqui para enviar o comprovante', url: TELEGRAM_CONTACT_URL }]
       ]
     }
   });
 }
 
-// Comando útil para descobrir o seu Chat ID
-bot.onText(/^\/meu_id(?:\s|$)/, async (msg) => {
-  await bot.sendMessage(msg.chat.id, `Seu Chat ID é: ${msg.chat.id}`);
-});
+// Função que dispara APENAS o aviso (sem fotos e sem texto de venda)
+async function sendAdminNotification(msg) {
+  if (!NOTIFY_CHAT_ID || NOTIFY_CHAT_ID === 'SEU_ID_DO_GRUPO_AQUI') return;
+
+  const nome = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ') || 'Cliente';
+  const username = msg.from?.username ? `@${msg.from.username}` : 'Sem @username';
+  const textoMensagem = msg.text || '[Mídia ou outro formato]';
+
+  const textoAviso =
+    `🔔 *Nova mensagem recebida!*\n\n` +
+    `👤 *De:* ${nome}\n` +
+    `🔗 *User:* ${username}\n` +
+    `🆔 *ID:* \`${msg.from?.id}\`\n` +
+    `💬 *Mensagem:* "${textoMensagem}"`;
+
+  try {
+    await bot.sendMessage(NOTIFY_CHAT_ID, textoAviso, { parse_mode: 'Markdown' });
+  } catch (err) {
+    console.error('Falha ao enviar notificação para o grupo:', err.message);
+  }
+}
 
 bot.onText(/^\/start(?:\s|$)/, async (msg) => {
-  await notifyAdmin(msg);
   await sendSalesFlow(msg.chat.id);
+});
+
+// Escuta qualquer mensagem recebida no privado do bot
+bot.on('message', async (msg) => {
+  // Ignora mensagens vindas do próprio grupo de aviso ou de outros grupos/bots
+  if (msg.chat.type !== 'private' || msg.from?.is_bot) return;
+
+  await sendAdminNotification(msg);
 });
 
 bot.on('polling_error', (err) => {
