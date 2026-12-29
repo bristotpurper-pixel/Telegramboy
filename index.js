@@ -1,9 +1,10 @@
-const TelegramBot = require('node-telegram-bot-api');
+  const TelegramBot = require('node-telegram-bot-api');
 const http = require('http');
 
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID || null;
+const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 
 if (!TOKEN) {
   console.error('Erro: defina BOT_TOKEN ou TELEGRAM_BOT_TOKEN nas variáveis de ambiente.');
@@ -28,10 +29,30 @@ const photos = [
 ];
 
 const salesText = [
-  '🔥 *Oferta Especial*',
+  'VEM PARTICIPAR DO GRUPO 😈🔥💦',
+  'MAIS DE 1000 VÍDEOS',
   '',
-  'Confira as imagens do produto acima.',
-  'Após realizar o pagamento, clique no botão abaixo para enviar o comprovante.'
+  'PARTICIPANTES ,👇',
+  '',
+  'GAYS',
+  'TRANS',
+  'GURIAS DO JOB',
+  'CASAIS',
+  'MULHER ATRÁS DE SEXO',
+  'E MUITO MAIS',
+  '',
+  'Pagamento único 👇👇',
+  '💲39.90',
+  '',
+  '3 GRUPOS EM 1 SÓ 😋',
+  '',
+  'Pix 👇',
+  '',
+  '51986303107',
+  '',
+  'Thiago Moreno',
+  '',
+  `Envia o comprovante de pagamento para o meu @ [clique aqui](${TELEGRAM_CONTACT_URL})`
 ].join('\n');
 
 const awaitingProof = new Set();
@@ -56,13 +77,17 @@ async function sendSalesFlow(chatId) {
         console.error(`Falha na foto ${i + 1}:`, photoErr.message);
       }
     }
-    await bot.sendMessage(chatId, salesText, { parse_mode: 'Markdown' });
+    await bot.sendMessage(chatId, salesText, {
+      parse_mode: 'Markdown',
+      disable_web_page_preview: true
+    });
   }
 
-  await bot.sendMessage(chatId, 'Pronto para finalizar?', {
+  await bot.sendMessage(chatId, 'Clique aqui para mandar o comprovante ou falar direto comigo:', {
     reply_markup: {
       inline_keyboard: [
-        [{ text: '📎 Clique aqui para mandar o comprovante', callback_data: 'send_proof' }]
+        [{ text: '📎 Clique aqui para mandar o comprovante', callback_data: 'send_proof' }],
+        [{ text: '💬 Envia o comprovante para o meu @ (clique aqui)', url: TELEGRAM_CONTACT_URL }]
       ]
     }
   });
@@ -83,8 +108,16 @@ bot.on('callback_query', async (query) => {
     await bot.answerCallbackQuery(query.id);
     await bot.sendMessage(
       chatId,
-      'Envie agora a *foto ou o PDF* do seu comprovante aqui nesta conversa.',
-      { parse_mode: 'Markdown' }
+      `Envie agora a *foto ou o PDF* do seu comprovante aqui nesta conversa, ou [clique aqui](${TELEGRAM_CONTACT_URL}) para mandar direto para o meu @.`,
+      {
+        parse_mode: 'Markdown',
+        disable_web_page_preview: true,
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '💬 Envia o comprovante para o meu @ (clique aqui)', url: TELEGRAM_CONTACT_URL }]
+          ]
+        }
+      }
     );
   }
 });
@@ -100,12 +133,31 @@ bot.on('message', async (msg) => {
     const hasDocument = Boolean(msg.document);
 
     if (!hasPhoto && !hasDocument) {
-      await bot.sendMessage(chatId, 'Por favor, envie a imagem ou o arquivo do comprovante.');
+      await bot.sendMessage(
+        chatId,
+        `Envie a imagem ou o arquivo do comprovante aqui, ou [clique aqui](${TELEGRAM_CONTACT_URL}) para falar direto comigo.`,
+        {
+          parse_mode: 'Markdown',
+          disable_web_page_preview: true,
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '💬 Envia o comprovante para o meu @ (clique aqui)', url: TELEGRAM_CONTACT_URL }]
+            ]
+          }
+        }
+      );
       return;
     }
 
     awaitingProof.delete(chatId);
-    await bot.sendMessage(chatId, '✅ Comprovante recebido! Vamos confirmar e liberar seu acesso.');
+    await bot.sendMessage(
+      chatId,
+      `✅ Comprovante recebido! Se precisar agilizar, [clique aqui](${TELEGRAM_CONTACT_URL}).`,
+      {
+        parse_mode: 'Markdown',
+        disable_web_page_preview: true
+      }
+    );
 
     if (ADMIN_CHAT_ID) {
       try {
