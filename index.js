@@ -4,9 +4,7 @@ const http = require('http');
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
-
-// Coloque aqui o seu ID numérico do Telegram (ex: 123456789)
-const ADMIN_USER_ID = process.env.ADMIN_USER_ID || 'SEU_ID_DE_USUARIO_AQUI';
+const ADMIN_USER_ID = String(process.env.ADMIN_USER_ID || '6712740219');
 
 if (!TOKEN) {
   console.error('Erro: defina BOT_TOKEN ou TELEGRAM_BOT_TOKEN nas variáveis de ambiente.');
@@ -56,6 +54,24 @@ const salesText = [
   'Thiago Moreno'
 ].join('\n');
 
+let accessCount = 0;
+
+function escapeMarkdown(text = '') {
+  return String(text).replace(/([_*`\[])/g, '\\$1');
+}
+
+function formatBrazilDateTime(date = new Date()) {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  }).format(date);
+}
+
 async function sendSalesFlow(chatId) {
   try {
     await bot.sendMediaGroup(
@@ -91,34 +107,36 @@ async function sendSalesFlow(chatId) {
   });
 }
 
-// Dispara APENAS o aviso de nova chamada para o seu privado
-async function sendAdminNotification(msg) {
-  if (!ADMIN_USER_ID || ADMIN_USER_ID === 'SEU_ID_DE_USUARIO_AQUI') return;
+async function sendStartNotification(msg) {
+  accessCount += 1;
 
-  const nome = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ') || 'Cliente';
-  const username = msg.from?.username ? `@${msg.from.username}` : 'Sem @username';
+  const firstName = msg.from?.first_name || 'Cliente';
+  const usernamePart = msg.from?.username
+    ? ` (@${escapeMarkdown(msg.from.username)})`
+    : '';
+  const userId = msg.from?.id ?? 'desconhecido';
+  const timestamp = formatBrazilDateTime(new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000));
 
-  const textoAviso =
-    `🔔 *Novo clique no /start!*\n\n` +
-    `👤 *De:* ${nome}\n` +
-    `🔗 *User:* ${username}\n` +
-    `🆔 *ID:* \`${msg.from?.id}\``;
+  const textoAviso = [
+    `📊 *Novo acesso #${accessCount}*`,
+    `👤 ${escapeMarkdown(firstName)}${usernamePart}`,
+    `🆔 ID: \`${userId}\``,
+    `🕒 ${timestamp}`
+  ].join('\n');
 
   try {
-    await bot.sendMessage(ADMIN_USER_ID, textoAviso, { parse_mode: 'Markdown' });
+    await bot.sendMessage(ADMIN_USER_ID, textoAviso, {
+      parse_mode: 'Markdown',
+      disable_notification: false
+    });
   } catch (err) {
     console.error('Falha ao enviar notificação para o admin:', err.message);
   }
 }
 
 bot.onText(/^\/start(?:\s|$)/, async (msg) => {
-  // Envia o fluxo de vendas para quem clicou
   await sendSalesFlow(msg.chat.id);
-
-  // Se for outra pessoa chamando (e não você mesmo testando), dispara o aviso no seu privado
-  if (msg.from?.id.toString() !== ADMIN_USER_ID) {
-    await sendAdminNotification(msg);
-  }
+  await sendStartNotification(msg);
 });
 
 bot.on('polling_error', (err) => {
