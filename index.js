@@ -3,6 +3,7 @@ const http = require('http');
 
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
+const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 
 if (!TOKEN) {
@@ -20,6 +21,9 @@ server.listen(PORT, '0.0.0.0', () => {
 });
 
 const bot = new TelegramBot(TOKEN, { polling: true });
+
+// Contador de acessos (reseta se o servidor reiniciar)
+let totalClicks = 0;
 
 const photos = [
   'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
@@ -52,6 +56,25 @@ const salesText = [
   '',
   'Thiago Moreno'
 ].join('\n');
+
+async function notifyAdmin(msg) {
+  totalClicks += 1;
+  const userName = msg.from?.first_name || 'Sem nome';
+  const username = msg.from?.username ? `@${msg.from.username}` : 'sem @';
+  const userId = msg.from?.id || 'desconhecido';
+  const now = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+  const logMessage = `📊 Novo acesso #${totalClicks}\n👤 ${userName} (${username})\n🆔 ID: ${userId}\n🕒 ${now}`;
+  console.log(logMessage);
+
+  if (ADMIN_CHAT_ID) {
+    try {
+      await bot.sendMessage(ADMIN_CHAT_ID, logMessage);
+    } catch (err) {
+      console.error('Erro ao notificar admin:', err.message);
+    }
+  }
+}
 
 async function sendSalesFlow(chatId) {
   try {
@@ -88,7 +111,13 @@ async function sendSalesFlow(chatId) {
   });
 }
 
+// Comando útil para descobrir o seu Chat ID
+bot.onText(/^\/meu_id(?:\s|$)/, async (msg) => {
+  await bot.sendMessage(msg.chat.id, `Seu Chat ID é: ${msg.chat.id}`);
+});
+
 bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  await notifyAdmin(msg);
   await sendSalesFlow(msg.chat.id);
 });
 
