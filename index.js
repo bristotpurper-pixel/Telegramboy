@@ -1,92 +1,134 @@
 const TelegramBot = require('node-telegram-bot-api');
-
 const http = require('http');
 
-// Configuração do servidor HTTP para manter o Render acordado
+const PORT = process.env.PORT || 3000;
+const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
+const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID || null;
+
+if (!TOKEN) {
+  console.error('Erro: defina BOT_TOKEN ou TELEGRAM_BOT_TOKEN nas variáveis de ambiente.');
+  process.exit(1);
+}
+
 const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Bot está rodando!\n');
 });
 
-const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor HTTP rodando na porta ${PORT}`);
 });
 
-// Token configurado nas variáveis de ambiente do Render
-const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || 'SEU_TOKEN_AQUI';
 const bot = new TelegramBot(TOKEN, { polling: true });
 
-// URLs diretas do Google Drive das 3 fotos iniciais
 const photos = [
   'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
-  'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1'
+  'https://drive.google.com/uc?export=view&id=1jtNVrTMV1fqzsZ8zfeWPC6LSa80AGF1'
 ];
 
-// Texto de venda exacto
-const salesText = `VEM PARTICIPAR DO GRUPO 😈🔥💦
-MAIS DE 1000 VÍDEOS 
+const salesText = [
+  '🔥 *Oferta Especial*',
+  '',
+  'Confira as imagens do produto acima.',
+  'Após realizar o pagamento, clique no botão abaixo para enviar o comprovante.'
+].join('\n');
 
-PARTICIPANTES ,👇
+const awaitingProof = new Set();
 
-GAYS 
-TRANS 
-GURIAS DO JOB
-CASAIS 
-MULHER ATRÁS DE SEXO 
-E MUITO MAIS 
-
-Pagamento único 👇👇
-💲39.90
-
-3 GRUPOS EM 1 SÓ 😋
-
-Pix 👇 
-
-51986303107
-
-Thiago Moreno`;
-
-// Lógica para disparar o fluxo completo ao receber qualquer mensagem (incluindo /start)
-bot.on('message', async (msg) => {
-  const chatId = msg.chat.id;
-  if (text && text.startsWith('/')) {
-
-  // Ignora comandos desconhecidos, mas aceita /start e mensagens comuns
-  if (text && text. text.startsWith('/') && text !== '/start') {
-    return;
+async function sendSalesFlow(chatId) {
+  try {
+    await bot.sendMediaGroup(
+      chatId,
+      photos.map((url, index) => ({
+        type: 'photo',
+        media: url,
+        caption: index === 0 ? salesText : undefined,
+        parse_mode: index === 0 ? 'Markdown' : undefined
+      }))
+    );
+  } catch (err) {
+    console.error('Falha ao enviar mídia em grupo, tentando foto por foto:', err.message);
+    for (let i = 0; i < photos.length; i += 1) {
+      try {
+        await bot.sendPhoto(chatId, photos[i]);
+      } catch (photoErr) {
+        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
+      }
+    }
+    await bot.sendMessage(chatId, salesText, { parse_mode: 'Markdown' });
   }
 
-  try {
-    // 1. Envia a sequência de 3 fotos
-    for (const photoUrl of photos) {
-      await bot.sendPhoto(chatId, photoUrl);
+  await bot.sendMessage(chatId, 'Pronto para finalizar?', {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: '📎 Clique aqui para mandar o comprovante', callback_data: 'send_proof' }]
+      ]
     }
+  });
+}
 
-    // 2. Envia o texto de vendas
-    await bot.sendMessage(chatId, salesText);
+bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  const chatId = msg.chat.id;
+  awaitingProof.delete(chatId);
+  await sendSalesFlow(chatId);
+});
 
-    // 3. Envia a mensagem final com o botão clicável para o comprovante
+bot.on('callback_query', async (query) => {
+  const chatId = query.message?.chat?.id;
+  if (!chatId) return;
+
+  if (query.data === 'send_proof') {
+    awaitingProof.add(chatId);
+    await bot.answerCallbackQuery(query.id);
     await bot.sendMessage(
       chatId,
-      'envia o comprovante de pagamento. Clique abaixo.\nhttps://t.me/thiagopurper',
-      {
-        reply_markup: {
-          inline_keyboard: [
-            [
-              {
-                text: 'Enviar comprovante',
-                url: 'https://t.me/thiagopurper'
-              }
-            ]
-          ]
-        }
-      }
+      'Envie agora a *foto ou o PDF* do seu comprovante aqui nesta conversa.',
+      { parse_mode: 'Markdown' }
     );
-  } catch (error) {
-    console.error('Erro ao enviar mensagens:', error);
   }
 });
 
-console.log('Bot do Telegram iniciado com sucesso!');
+bot.on('message', async (msg) => {
+  const chatId = msg.chat.id;
+  const text = msg.text || '';
+
+  if (text.startsWith('/start')) return;
+
+  if (awaitingProof.has(chatId)) {
+    const hasPhoto = Array.isArray(msg.photo) && msg.photo.length > 0;
+    const hasDocument = Boolean(msg.document);
+
+    if (!hasPhoto && !hasDocument) {
+      await bot.sendMessage(chatId, 'Por favor, envie a imagem ou o arquivo do comprovante.');
+      return;
+    }
+
+    awaitingProof.delete(chatId);
+    await bot.sendMessage(chatId, '✅ Comprovante recebido! Vamos confirmar e liberar seu acesso.');
+
+    if (ADMIN_CHAT_ID) {
+      try {
+        await bot.sendMessage(
+          ADMIN_CHAT_ID,
+          `Novo comprovante de @${msg.from?.username || 'sem_usuario'} (ID: ${chatId}).`
+        );
+        await bot.forwardMessage(ADMIN_CHAT_ID, chatId, msg.message_id);
+      } catch (err) {
+        console.error('Erro ao encaminhar comprovante para ADMIN_CHAT_ID:', err.message);
+      }
+    }
+  }
+});
+
+bot.on('polling_error', (err) => {
+  console.error('polling_error:', err.message);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('unhandledRejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('uncaughtException:', err);
+});
