@@ -62,7 +62,7 @@ server.listen(PORT, '0.0.0.0', async () => {
 const photos = [
   'https://drive.google.com/file/d/1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ/view?usp=drivesdk',
   'https://https://drive.google.com/file/d/1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt/view?usp=drivesdk',
-  'https://https://drive.google.com/file/d/1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I/view?usp=drivesdk'
+  'https://https://drive.google.com/file/d/14MbSUS4_dOucJUj-af5pNMA8RJbfamBc/view?usp=drivesdk'
 ];
 
 const salesText = [
