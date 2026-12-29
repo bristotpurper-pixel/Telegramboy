@@ -5,8 +5,8 @@ const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 
-// ID do grupo ou do seu chat onde você quer receber APENAS o aviso
-const NOTIFY_CHAT_ID = process.env.NOTIFY_CHAT_ID || 'SEU_ID_DO_GRUPO_AQUI';
+// Coloque aqui o seu ID numérico do Telegram (ex: 123456789)
+const ADMIN_USER_ID = process.env.ADMIN_USER_ID || 'SEU_ID_DE_USUARIO_AQUI';
 
 if (!TOKEN) {
   console.error('Erro: defina BOT_TOKEN ou TELEGRAM_BOT_TOKEN nas variáveis de ambiente.');
@@ -91,38 +91,34 @@ async function sendSalesFlow(chatId) {
   });
 }
 
-// Função que dispara APENAS o aviso (sem fotos e sem texto de venda)
+// Dispara APENAS o aviso de nova chamada para o seu privado
 async function sendAdminNotification(msg) {
-  if (!NOTIFY_CHAT_ID || NOTIFY_CHAT_ID === 'SEU_ID_DO_GRUPO_AQUI') return;
+  if (!ADMIN_USER_ID || ADMIN_USER_ID === 'SEU_ID_DE_USUARIO_AQUI') return;
 
   const nome = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ') || 'Cliente';
   const username = msg.from?.username ? `@${msg.from.username}` : 'Sem @username';
-  const textoMensagem = msg.text || '[Mídia ou outro formato]';
 
   const textoAviso =
-    `🔔 *Nova mensagem recebida!*\n\n` +
+    `🔔 *Novo clique no /start!*\n\n` +
     `👤 *De:* ${nome}\n` +
     `🔗 *User:* ${username}\n` +
-    `🆔 *ID:* \`${msg.from?.id}\`\n` +
-    `💬 *Mensagem:* "${textoMensagem}"`;
+    `🆔 *ID:* \`${msg.from?.id}\``;
 
   try {
-    await bot.sendMessage(NOTIFY_CHAT_ID, textoAviso, { parse_mode: 'Markdown' });
+    await bot.sendMessage(ADMIN_USER_ID, textoAviso, { parse_mode: 'Markdown' });
   } catch (err) {
-    console.error('Falha ao enviar notificação para o grupo:', err.message);
+    console.error('Falha ao enviar notificação para o admin:', err.message);
   }
 }
 
 bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  // Envia o fluxo de vendas para quem clicou
   await sendSalesFlow(msg.chat.id);
-});
 
-// Escuta qualquer mensagem recebida no privado do bot
-bot.on('message', async (msg) => {
-  // Ignora mensagens vindas do próprio grupo de aviso ou de outros grupos/bots
-  if (msg.chat.type !== 'private' || msg.from?.is_bot) return;
-
-  await sendAdminNotification(msg);
+  // Se for outra pessoa chamando (e não você mesmo testando), dispara o aviso no seu privado
+  if (msg.from?.id.toString() !== ADMIN_USER_ID) {
+    await sendAdminNotification(msg);
+  }
 });
 
 bot.on('polling_error', (err) => {
