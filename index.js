@@ -1,4 +1,4 @@
-const TelegramBot = require('node-telegram-bot-api');
+  const TelegramBot = require('node-telegram-bot-api');
 const http = require('http');
 
 const PORT = process.env.PORT || 3000;
@@ -25,7 +25,7 @@ const photos = [
   'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
   'https://drive.google.com/uc?export=view&id=1jtNVrTMV1fqzsZ8zfeWPC6LSa80AGF1',
-  'https://drive.google.com/uc?export=view&id=COLE_O_ID_AQUI'
+  'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt'
 ];
 
 const salesText = [
@@ -102,4 +102,4 @@ process.on('unhandledRejection', (reason) => {
 
 process.on('uncaughtException', (err) => {
   console.error('uncaughtException:', err);
-});  
+});
