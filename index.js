@@ -12,6 +12,6 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor HTTP rodando na porta ${PORT}`);
 });
-
+vê
 // Token configurado nas variáveis de ambiente do Render
-const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || 'SEU_TOKEN_AQUI';—
+const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || 'SEU_TOKEN_AQUI';
