@@ -51,7 +51,7 @@ Thiago Moreno`;
 // Lógica para disparar o fluxo completo ao receber qualquer mensagem (incluindo /start)
 bot.on('message', async (msg) => {
   const chatId = msg.chat.id;
-  const text = msg.text;
+  if (text && text.startsWith('/')) {
 
   // Ignora comandos desconhecidos, mas aceita /start e mensagens comuns
   if (text && text. text.startsWith('/') && text !== '/start') {
