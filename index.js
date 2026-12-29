@@ -3,6 +3,7 @@ const http = require('http');
 
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
+const RENDER_URL = process.env.RENDER_EXTERNAL_URL; // O Render define essa variável automaticamente
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 const ADMIN_USER_ID = String(process.env.ADMIN_USER_ID || '6712740219');
 
@@ -11,22 +12,50 @@ if (!TOKEN) {
   process.exit(1);
 }
 
+// Inicializa o bot SEM polling
+const bot = new TelegramBot(TOKEN);
+
+// Caminho secreto para receber as atualizações do Telegram
+const WEBHOOK_PATH = `/webhook/${TOKEN}`;
+
 const server = http.createServer((req, res) => {
+  // Rota que o Telegram chama quando alguém manda mensagem
+  if (req.method === 'POST' && req.url === WEBHOOK_PATH) {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString();
+    });
+    req.on('end', () => {
+      try {
+        const update = JSON.parse(body);
+        bot.processUpdate(update);
+      } catch (err) {
+        console.error('Erro ao processar update do webhook:', err.message);
+      }
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('OK');
+    });
+    return;
+  }
+
+  // Rota padrão para o UptimeRobot manter o servidor acordado
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Bot está a correr!\n');
+  res.end('Bot está a correr via Webhook!\n');
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '0.0.0.0', async () => {
   console.log(`Servidor HTTP a correr na porta ${PORT}`);
-});
 
-const bot = new TelegramBot(TOKEN, {
-  polling: {
-    interval: 1000,
-    autoStart: true,
-    params: {
-      timeout: 30
+  if (RENDER_URL) {
+    try {
+      const fullWebhookUrl = `${RENDER_URL}${WEBHOOK_PATH}`;
+      await bot.setWebHook(fullWebhookUrl);
+      console.log('Webhook configurado com sucesso!');
+    } catch (err) {
+      console.error('Erro ao configurar webhook:', err.message);
     }
+  } else {
+    console.warn('Atenção: RENDER_EXTERNAL_URL não encontrada. Defina a variável APP_URL/RENDER_EXTERNAL_URL se não estiver no Render.');
   }
 });
 
@@ -62,7 +91,6 @@ const salesText = [
 ].join('\n');
 
 let accessCount = 0;
-let lastConflictLog = 0;
 
 function escapeMarkdown(text = '') {
   return String(text).replace(/([_*`\[])/g, '\\$1');
@@ -160,23 +188,8 @@ bot.onText(/^\/start(?:\s|$)/, async (msg) => {
   }
 });
 
-bot.on('polling_error', (err) => {
-  const now = Date.now();
-  if (String(err.message).includes('409 Conflict')) {
-    if (now - lastConflictLog > 15000) {
-      lastConflictLog = now;
-      console.error('polling_error (409): outra instância ativa a usar o token.');
-    }
-    return;
-  }
-  console.error('polling_error:', err.message);
-});
-
 async function shutdown(signal) {
-  console.log(`Recebido ${signal}, a encerrar polling com segurança...`);
-  try {
-    await bot.stopPolling({ cancel: true });
-  } catch (_) {}
+  console.log(`Recebido ${signal}, a encerrar servidor...`);
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000);
 }
