@@ -20,7 +20,20 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor HTTP rodando na porta ${PORT}`);
 });
 
-const bot = new TelegramBot(TOKEN, { polling: true });
+const bot = new TelegramBot(TOKEN, {
+  polling: {
+    interval: 1000,
+    autoStart: true,
+    params: {
+      timeout: 30
+    }
+  }
+});
+
+// Garante que não haja webhook ativo conflitando com o polling
+bot.deleteWebHook({ drop_pending_updates: false }).catch((err) => {
+  console.error('Aviso ao remover webhook:', err.message);
+});
 
 const photos = [
   'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
@@ -55,6 +68,7 @@ const salesText = [
 ].join('\n');
 
 let accessCount = 0;
+let lastConflictLog = 0;
 
 function escapeMarkdown(text = '') {
   return String(text).replace(/([_*`\[])/g, '\\$1');
@@ -73,6 +87,8 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
+  let mediaGroupSent = false;
+
   try {
     await bot.sendMediaGroup(
       chatId,
@@ -83,70 +99,12 @@ async function sendSalesFlow(chatId) {
         parse_mode: index === 0 ? 'Markdown' : undefined
       }))
     );
+    mediaGroupSent = true;
   } catch (err) {
     console.error('Falha ao enviar mídia em grupo, tentando foto por foto:', err.message);
+
     for (let i = 0; i < photos.length; i += 1) {
       try {
         await bot.sendPhoto(chatId, photos[i]);
       } catch (photoErr) {
-        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
-      }
-    }
-    await bot.sendMessage(chatId, salesText, {
-      parse_mode: 'Markdown',
-      disable_web_page_preview: true
-    });
-  }
-
-  await bot.sendMessage(chatId, 'Finalize seu pagamento e envie o comprovante:', {
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: 'Clique aqui para enviar o comprovante', url: TELEGRAM_CONTACT_URL }]
-      ]
-    }
-  });
-}
-
-async function sendStartNotification(msg) {
-  accessCount += 1;
-
-  const firstName = msg.from?.first_name || 'Cliente';
-  const usernamePart = msg.from?.username
-    ? ` (@${escapeMarkdown(msg.from.username)})`
-    : '';
-  const userId = msg.from?.id ?? 'desconhecido';
-  const timestamp = formatBrazilDateTime(new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000));
-
-  const textoAviso = [
-    `📊 *Novo acesso #${accessCount}*`,
-    `👤 ${escapeMarkdown(firstName)}${usernamePart}`,
-    `🆔 ID: \`${userId}\``,
-    `🕒 ${timestamp}`
-  ].join('\n');
-
-  try {
-    await bot.sendMessage(ADMIN_USER_ID, textoAviso, {
-      parse_mode: 'Markdown',
-      disable_notification: false
-    });
-  } catch (err) {
-    console.error('Falha ao enviar notificação para o admin:', err.message);
-  }
-}
-
-bot.onText(/^\/start(?:\s|$)/, async (msg) => {
-  await sendSalesFlow(msg.chat.id);
-  await sendStartNotification(msg);
-});
-
-bot.on('polling_error', (err) => {
-  console.error('polling_error:', err.message);
-});
-
-process.on('unhandledRejection', (reason) => {
-  console.error('unhandledRejection:', reason);
-});
-
-process.on('uncaughtException', (err) => {
-  console.error('uncaughtException:', err);
-});
+        console.error(`Falha na foto
