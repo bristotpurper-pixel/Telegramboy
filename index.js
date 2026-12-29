@@ -1,4 +1,4 @@
-  const TelegramBot = require('node-telegram-bot-api');
+const TelegramBot = require('node-telegram-bot-api');
 const http = require('http');
 
 const PORT = process.env.PORT || 3000;
@@ -79,10 +79,10 @@ async function sendSalesFlow(chatId) {
     });
   }
 
-  await bot.sendMessage(chatId, 'Finalize seu pagamento e envie o comprovante:', {
+  await bot.sendMessage(chatId, 'FINALIZE O PAGAMENTO E ENVIO O COMPROVANTE', {
     reply_markup: {
       inline_keyboard: [
-        [{ text: 'Clique aqui para enviar o comprovante', url: TELEGRAM_CONTACT_URL }]
+        [{ text: '🔥 CLIQUE AQUI 🔥', url: TELEGRAM_CONTACT_URL }]
       ]
     }
   });
