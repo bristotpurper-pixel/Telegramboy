@@ -1,9 +1,8 @@
-  const TelegramBot = require('node-telegram-bot-api');
+const TelegramBot = require('node-telegram-bot-api');
 const http = require('http');
 
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
-const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID || null;
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 
 if (!TOKEN) {
@@ -50,12 +49,8 @@ const salesText = [
   '',
   '51986303107',
   '',
-  'Thiago Moreno',
-  '',
-  `Envia o comprovante de pagamento para o meu @ [clique aqui](${TELEGRAM_CONTACT_URL})`
+  'Thiago Moreno'
 ].join('\n');
-
-const awaitingProof = new Set();
 
 async function sendSalesFlow(chatId) {
   try {
@@ -83,94 +78,17 @@ async function sendSalesFlow(chatId) {
     });
   }
 
-  await bot.sendMessage(chatId, 'Clique aqui para mandar o comprovante ou falar direto comigo:', {
+  await bot.sendMessage(chatId, 'Finalize seu pagamento e envie o comprovante:', {
     reply_markup: {
       inline_keyboard: [
-        [{ text: '📎 Clique aqui para mandar o comprovante', callback_data: 'send_proof' }],
-        [{ text: '💬 Envia o comprovante para o meu @ (clique aqui)', url: TELEGRAM_CONTACT_URL }]
+        [{ text: 'Clique aqui para enviar o comprovante', url: TELEGRAM_CONTACT_URL }]
       ]
     }
   });
 }
 
 bot.onText(/^\/start(?:\s|$)/, async (msg) => {
-  const chatId = msg.chat.id;
-  awaitingProof.delete(chatId);
-  await sendSalesFlow(chatId);
-});
-
-bot.on('callback_query', async (query) => {
-  const chatId = query.message?.chat?.id;
-  if (!chatId) return;
-
-  if (query.data === 'send_proof') {
-    awaitingProof.add(chatId);
-    await bot.answerCallbackQuery(query.id);
-    await bot.sendMessage(
-      chatId,
-      `Envie agora a *foto ou o PDF* do seu comprovante aqui nesta conversa, ou [clique aqui](${TELEGRAM_CONTACT_URL}) para mandar direto para o meu @.`,
-      {
-        parse_mode: 'Markdown',
-        disable_web_page_preview: true,
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: '💬 Envia o comprovante para o meu @ (clique aqui)', url: TELEGRAM_CONTACT_URL }]
-          ]
-        }
-      }
-    );
-  }
-});
-
-bot.on('message', async (msg) => {
-  const chatId = msg.chat.id;
-  const text = msg.text || '';
-
-  if (text.startsWith('/start')) return;
-
-  if (awaitingProof.has(chatId)) {
-    const hasPhoto = Array.isArray(msg.photo) && msg.photo.length > 0;
-    const hasDocument = Boolean(msg.document);
-
-    if (!hasPhoto && !hasDocument) {
-      await bot.sendMessage(
-        chatId,
-        `Envie a imagem ou o arquivo do comprovante aqui, ou [clique aqui](${TELEGRAM_CONTACT_URL}) para falar direto comigo.`,
-        {
-          parse_mode: 'Markdown',
-          disable_web_page_preview: true,
-          reply_markup: {
-            inline_keyboard: [
-              [{ text: '💬 Envia o comprovante para o meu @ (clique aqui)', url: TELEGRAM_CONTACT_URL }]
-            ]
-          }
-        }
-      );
-      return;
-    }
-
-    awaitingProof.delete(chatId);
-    await bot.sendMessage(
-      chatId,
-      `✅ Comprovante recebido! Se precisar agilizar, [clique aqui](${TELEGRAM_CONTACT_URL}).`,
-      {
-        parse_mode: 'Markdown',
-        disable_web_page_preview: true
-      }
-    );
-
-    if (ADMIN_CHAT_ID) {
-      try {
-        await bot.sendMessage(
-          ADMIN_CHAT_ID,
-          `Novo comprovante de @${msg.from?.username || 'sem_usuario'} (ID: ${chatId}).`
-        );
-        await bot.forwardMessage(ADMIN_CHAT_ID, chatId, msg.message_id);
-      } catch (err) {
-        console.error('Erro ao encaminhar comprovante para ADMIN_CHAT_ID:', err.message);
-      }
-    }
-  }
+  await sendSalesFlow(msg.chat.id);
 });
 
 bot.on('polling_error', (err) => {
@@ -183,4 +101,4 @@ process.on('unhandledRejection', (reason) => {
 
 process.on('uncaughtException', (err) => {
   console.error('uncaughtException:', err);
-});
+});  
