@@ -24,7 +24,8 @@ const bot = new TelegramBot(TOKEN, { polling: true });
 const photos = [
   'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
-  'https://drive.google.com/uc?export=view&id=1jtNVrTMV1fqzsZ8zfeWPC6LSa80AGF1'
+  'https://drive.google.com/uc?export=view&id=1jtNVrTMV1fqzsZ8zfeWPC6LSa80AGF1',
+  'https://drive.google.com/uc?export=view&id=COLE_O_ID_AQUI'
 ];
 
 const salesText = [
