@@ -13,11 +13,11 @@ if (!TOKEN) {
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Bot está rodando!\n');
+  res.end('Bot está a correr!\n');
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Servidor HTTP rodando na porta ${PORT}`);
+  console.log(`Servidor HTTP a correr na porta ${PORT}`);
 });
 
 const bot = new TelegramBot(TOKEN, {
@@ -28,11 +28,6 @@ const bot = new TelegramBot(TOKEN, {
       timeout: 30
     }
   }
-});
-
-// Garante que não haja webhook ativo conflitando com o polling
-bot.deleteWebHook({ drop_pending_updates: false }).catch((err) => {
-  console.error('Aviso ao remover webhook:', err.message);
 });
 
 const photos = [
@@ -101,10 +96,99 @@ async function sendSalesFlow(chatId) {
     );
     mediaGroupSent = true;
   } catch (err) {
-    console.error('Falha ao enviar mídia em grupo, tentando foto por foto:', err.message);
+    console.error('Falha ao enviar mídia em grupo, a tentar foto a foto:', err.message);
 
     for (let i = 0; i < photos.length; i += 1) {
       try {
         await bot.sendPhoto(chatId, photos[i]);
       } catch (photoErr) {
-        console.error(`Falha na foto
+        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
+      }
+    }
+  }
+
+  if (!mediaGroupSent) {
+    await bot.sendMessage(chatId, salesText, {
+      parse_mode: 'Markdown',
+      disable_web_page_preview: true
+    });
+  }
+
+  await bot.sendMessage(chatId, 'Finalize o seu pagamento e envie o comprovativo:', {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: 'Clique aqui para enviar o comprovativo', url: TELEGRAM_CONTACT_URL }]
+      ]
+    }
+  });
+}
+
+async function sendStartNotification(msg) {
+  accessCount += 1;
+
+  const firstName = msg.from?.first_name || 'Cliente';
+  const usernamePart = msg.from?.username
+    ? ` (@${escapeMarkdown(msg.from.username)})`
+    : '';
+  const userId = msg.from?.id ?? 'desconhecido';
+  const timestamp = formatBrazilDateTime(
+    new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000)
+  );
+
+  const textoAviso = [
+    `📊 *Novo acesso #${accessCount}*`,
+    `👤 ${escapeMarkdown(firstName)}${usernamePart}`,
+    `🆔 ID: \`${userId}\``,
+    `🕒 ${timestamp}`
+  ].join('\n');
+
+  try {
+    await bot.sendMessage(ADMIN_USER_ID, textoAviso, {
+      parse_mode: 'Markdown',
+      disable_notification: false
+    });
+  } catch (err) {
+    console.error('Falha ao enviar notificação para o admin:', err.message);
+  }
+}
+
+bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  try {
+    await sendSalesFlow(msg.chat.id);
+    await sendStartNotification(msg);
+  } catch (err) {
+    console.error('Erro no fluxo /start:', err.message);
+  }
+});
+
+bot.on('polling_error', (err) => {
+  const now = Date.now();
+  if (String(err.message).includes('409 Conflict')) {
+    if (now - lastConflictLog > 15000) {
+      lastConflictLog = now;
+      console.error('polling_error (409): outra instância ativa a usar o token.');
+    }
+    return;
+  }
+  console.error('polling_error:', err.message);
+});
+
+async function shutdown(signal) {
+  console.log(`Recebido ${signal}, a encerrar polling com segurança...`);
+  try {
+    await bot.stopPolling({ cancel: true });
+  } catch (_) {}
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000);
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+process.on('unhandledRejection', (reason) => {
+  console.error('unhandledRejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('uncaughtException:', err);
+});
