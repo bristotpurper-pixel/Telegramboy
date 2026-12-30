@@ -58,14 +58,12 @@ const salesText = [
 
 const paymentText = [
   '⚡ <b>Para entrar agora:</b>',
-  '1️⃣ Faça o Pix na chave abaixo (<b>toque no número para copiar</b>) 👇',
-  '2️⃣ Envie o comprovante pelo botão abaixo para receber seu link de acesso imediato 🚀',
+  '1️⃣ Faça o Pix na chave abaixo',
+  '2️⃣ Envie o comprovante pelo botão para ter acesso imediato 🚀',
   '',
-  '🔑 <b>Chave Pix (Celular — toque para copiar):</b>',
-  '<a href="tel:+5551986303107">+55 51 98630-3107</a>',
-  '👤 Thiago Moreno',
+  '<a href="tel:+5551986303107">+55 51 98630-3107</a> 🔑 Thiago Moreno',
   '',
-  '📲 <b>Após o pagamento, clique abaixo e envie o comprovante para liberar seu acesso</b> 👇🔥'
+  '📲 <b>Após o pagamento, clique abaixo para enviar o comprovante e liberar seu acesso</b> 👇🔥'
 ].join('\n');
 
 let accessCount = 0;
