@@ -91,66 +91,49 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
-  let mediaGroupSent = false;
+  let videoSent = false;
 
-  // 1) Tenta enviar o vídeo no topo + as 4 fotos agrupadas em um único bloco com a copy
+  // 1) Envia o vídeo isolado no topo (sem misturar com álbum para evitar destaque gigante)
   try {
-    await bot.sendMediaGroup(chatId, [
-      {
-        type: 'video',
-        media: VIDEO_FILE_ID,
-        caption: salesText,
-        parse_mode: 'Markdown'
-      },
-      ...photos.map((url) => ({
+    await bot.sendVideo(chatId, VIDEO_FILE_ID, {
+      supports_streaming: true
+    });
+    videoSent = true;
+  } catch (videoErr) {
+    console.error('Falha ao enviar o vídeo:', videoErr?.response?.body || videoErr.message);
+  }
+
+  // 2) Envia as 4 fotos agrupadas em bloco (álbum separado)
+  try {
+    await bot.sendMediaGroup(
+      chatId,
+      photos.map((url) => ({
         type: 'photo',
         media: url
       }))
-    ]);
-    mediaGroupSent = true;
-  } catch (err) {
-    console.error('Falha ao enviar mídia em grupo, tentando vídeo + bloco de fotos:', err.message);
-
-    try {
-      await bot.sendVideo(chatId, VIDEO_FILE_ID, {
-        caption: salesText,
-        parse_mode: 'Markdown'
-      });
-      mediaGroupSent = true;
-    } catch (videoErr) {
-      console.error('Falha ao enviar o vídeo:', videoErr.message);
-    }
-
-    // Envia as fotos juntas em bloco (álbum) para não poluir o chat
-    try {
-      await bot.sendMediaGroup(
-        chatId,
-        photos.map((url) => ({
-          type: 'photo',
-          media: url
-        }))
-      );
-    } catch (photosGroupErr) {
-      console.error('Falha ao enviar fotos em bloco, tentando individualmente:', photosGroupErr.message);
-      for (let i = 0; i < photos.length; i += 1) {
-        try {
-          await bot.sendPhoto(chatId, photos[i]);
-        } catch (photoErr) {
-          console.error(`Falha na foto ${i + 1}:`, photoErr.message);
-        }
+    );
+  } catch (photosGroupErr) {
+    console.error('Falha ao enviar fotos em bloco, tentando individualmente:', photosGroupErr?.response?.body || photosGroupErr.message);
+    for (let i = 0; i < photos.length; i += 1) {
+      try {
+        await bot.sendPhoto(chatId, photos[i]);
+      } catch (photoErr) {
+        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
       }
     }
   }
 
-  // Fallback de texto caso nem o grupo nem o vídeo tenham saído
-  if (!mediaGroupSent) {
-    await bot.sendMessage(chatId, salesText, {
-      parse_mode: 'Markdown',
-      disable_web_page_preview: true
-    });
-  }
+  // 3) Copy de vendas em mensagem própria (com aviso curto só se o vídeo falhou)
+  const finalSalesText = videoSent
+    ? salesText
+    : `${salesText}\n\n_(Vídeo indisponível no momento — confira as fotos acima)_`;
 
-  // 2) Bloco separado de pagamento + botão com foguinhos
+  await bot.sendMessage(chatId, finalSalesText, {
+    parse_mode: 'Markdown',
+    disable_web_page_preview: true
+  });
+
+  // 4) Bloco separado de pagamento + botão com foguinhos
   await bot.sendMessage(chatId, paymentText, {
     parse_mode: 'Markdown',
     disable_web_page_preview: true,
