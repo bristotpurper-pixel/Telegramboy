@@ -34,48 +34,49 @@ const bot = new TelegramBot(TOKEN, {
   }
 });
 
-const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExZWxrNPPEx8lo8BtC9VN53IwLV9_zeQACZQgAAgweqEUEdaePhW9Orz0E';
-const VIDEO_FALLBACK_URL = 'https://drive.google.com/uc?export=download&id=1JkNlwGY_RjFYZWWun1wNjJCD7EZOAtJM';
-
+// Ordem invertida: a última foto foi para a primeira posição e a primeira foi para a última
 const photos = [
-  'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt',
-  'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1',
+  'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
-  'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I'
+  'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1',
+  'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt'
 ];
 
 const salesText = [
-  '*VEM PARTICIPAR DO GRUPO 😈🔥💦*',
+  '🔥 <b>VEM PARTICIPAR DO GRUPO 😈🔥💦</b>',
   '',
-  'Mais de *1.000 vídeos* liberados — e você leva *3 GRUPOS EM 1 SÓ* 😋',
+  '🎬 Mais de <b>1.000 vídeos</b> liberados — e você leva <b>3 GRUPOS EM 1 SÓ</b> 😋💥',
   '',
-  'O que rola por lá 👇',
-  '• Gurias do job',
-  '• Casais',
-  '• Mulheres atrás de sexo',
-  '• Gays',
-  '• Trans',
+  '✨ <b>O que rola por lá</b> 👇',
+  '• 💃 Gurias do job',
+  '• 👩‍❤️‍👨 Casais',
+  '• 💋 Mulheres atrás de sexo',
+  '• 🏳️‍🌈 Gays',
+  '• 🔥 Trans',
   '',
-  '💳 *Pagamento único: R$ 39,90* (sem mensalidade)'
+  '💳 <b>Pagamento único: R$ 39,90</b> (sem mensalidade) ✅'
 ].join('\n');
 
 const paymentText = [
-  '*Para entrar agora:*',
-  '1. Faça o Pix na chave abaixo (toque para copiar)',
-  '2. Envie o comprovante de pagamento pelo botão abaixo para receber seu link de acesso imediato',
+  '⚡ <b>Para entrar agora:</b>',
+  '1️⃣ Faça o Pix na chave abaixo (<b>toque no número para copiar</b>) 👇',
+  '2️⃣ Envie o comprovante pelo botão abaixo para receber seu link de acesso imediato 🚀',
   '',
-  'Pix 👇',
-  '`51986303107`',
-  'Thiago Moreno',
+  '🔑 <b>Chave Pix (Celular — toque para copiar):</b>',
+  '<code>51986303107</code>',
+  '👤 Thiago Moreno',
   '',
-  'Após o pagamento, clique abaixo e envie o comprovante para liberar seu acesso 👇'
+  '📲 <b>Após o pagamento, clique abaixo e envie o comprovante para liberar seu acesso</b> 👇🔥'
 ].join('\n');
 
 let accessCount = 0;
 let lastConflictLog = 0;
 
-function escapeMarkdown(text = '') {
-  return String(text).replace(/([_*`\[])/g, '\\$1');
+function escapeHtml(text = '') {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function formatBrazilDateTime(date = new Date()) {
@@ -91,27 +92,7 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
-  let videoSent = false;
-
-  // 1) Vídeo isolado no topo
-  try {
-    await bot.sendVideo(chatId, VIDEO_FILE_ID, {
-      supports_streaming: true
-    });
-    videoSent = true;
-  } catch (videoErr) {
-    console.error('Falha no vídeo por file_id, tentando URL:', videoErr?.response?.body || videoErr.message);
-    try {
-      await bot.sendVideo(chatId, VIDEO_FALLBACK_URL, {
-        supports_streaming: true
-      });
-      videoSent = true;
-    } catch (urlErr) {
-      console.error('Falha no vídeo por URL:', urlErr?.response?.body || urlErr.message);
-    }
-  }
-
-  // 2) Fotos agrupadas em bloco (álbum)
+  // 1) Fotos agrupadas em bloco (ordem invertida)
   try {
     await bot.sendMediaGroup(
       chatId,
@@ -131,19 +112,15 @@ async function sendSalesFlow(chatId) {
     }
   }
 
-  // 3) Texto de vendas separado
-  const finalSalesText = videoSent
-    ? salesText
-    : `${salesText}\n\n_(Vídeo indisponível no momento — confira as fotos acima)_`;
-
-  await bot.sendMessage(chatId, finalSalesText, {
-    parse_mode: 'Markdown',
+  // 2) Conteúdo de vendas separado
+  await bot.sendMessage(chatId, salesText, {
+    parse_mode: 'HTML',
     disable_web_page_preview: true
   });
 
-  // 4) Bloco de pagamento + botão clicável com foguinhos
+  // 3) Bloco separado de pagamento (Pix clicável para copiar) + botão com foguinhos
   await bot.sendMessage(chatId, paymentText, {
-    parse_mode: 'Markdown',
+    parse_mode: 'HTML',
     disable_web_page_preview: true,
     reply_markup: {
       inline_keyboard: [
@@ -163,21 +140,21 @@ async function sendStartNotification(msg) {
 
   const firstName = msg.from?.first_name || 'Cliente';
   const usernamePart = msg.from?.username
-    ? ` (@${escapeMarkdown(msg.from.username)})`
+    ? ` (@${escapeHtml(msg.from.username)})`
     : '';
   const userId = msg.from?.id ?? 'desconhecido';
   const timestamp = formatBrazilDateTime(new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000));
 
   const textoAviso = [
-    `📊 *Novo acesso #${accessCount}*`,
-    `👤 ${escapeMarkdown(firstName)}${usernamePart}`,
-    `🆔 ID: \`${userId}\``,
+    `📊 <b>Novo acesso #${accessCount}</b>`,
+    `👤 ${escapeHtml(firstName)}${usernamePart}`,
+    `🆔 ID: <code>${userId}</code>`,
     `🕒 ${timestamp}`
   ].join('\n');
 
   try {
     await bot.sendMessage(ADMIN_USER_ID, textoAviso, {
-      parse_mode: 'Markdown',
+      parse_mode: 'HTML',
       disable_notification: false
     });
   } catch (err) {
