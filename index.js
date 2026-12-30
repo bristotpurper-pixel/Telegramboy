@@ -30,12 +30,12 @@ const bot = new TelegramBot(TOKEN, {
   }
 });
 
-// Garante que não haja webhook ativo conflitando com o polling
 bot.deleteWebHook({ drop_pending_updates: false }).catch((err) => {
   console.error('Aviso ao remover webhook:', err.message);
 });
 
 const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExZWxrNPPEx8lo8BtC9VN53IwLV9_zeQACZQgAAgweqEUEdaePhW9Orz0E';
+const VIDEO_FALLBACK_URL = 'https://drive.google.com/uc?export=download&id=1JkNlwGY_RjFYZWWun1wNjJCD7EZOAtJM';
 
 const photos = [
   'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt',
@@ -93,6 +93,72 @@ function formatBrazilDateTime(date = new Date()) {
 async function sendSalesFlow(chatId) {
   let videoSent = false;
 
-  // 1) Vídeo isolado
+  // 1) Vídeo isolado (file_id do bot; fallback por URL caso o Telegram rejeite o file_id)
   try {
     await bot.sendVideo(chatId, VIDEO_FILE_ID, {
+      supports_streaming: true
+    });
+    videoSent = true;
+  } catch (videoErr) {
+    console.error('Falha no vídeo por file_id, tentando URL:', videoErr?.response?.body || videoErr.message);
+    try {
+      await bot.sendVideo(chatId, VIDEO_FALLBACK_URL, {
+        supports_streaming: true
+      });
+      videoSent = true;
+    } catch (urlErr) {
+      console.error('Falha no vídeo por URL:', urlErr?.response?.body || urlErr.message);
+    }
+  }
+
+  // 2) Fotos em bloco (álbum)
+  try {
+    await bot.sendMediaGroup(
+      chatId,
+      photos.map((url) => ({
+        type: 'photo',
+        media: url
+      }))
+    );
+  } catch (photosGroupErr) {
+    console.error('Falha ao enviar fotos em bloco, tentando individualmente:', photosGroupErr?.response?.body || photosGroupErr.message);
+    for (let i = 0; i < photos.length; i += 1) {
+      try {
+        await bot.sendPhoto(chatId, photos[i]);
+      } catch (photoErr) {
+        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
+      }
+    }
+  }
+
+  // 3) Conteúdo de vendas separado
+  const finalSalesText = videoSent
+    ? salesText
+    : `${salesText}\n\n_(Vídeo indisponível no momento — confira as fotos acima)_`;
+
+  await bot.sendMessage(chatId, finalSalesText, {
+    parse_mode: 'Markdown',
+    disable_web_page_preview: true
+  });
+
+  // 4) Bloco separado de pagamento + botão clicável com foguinhos
+  await bot.sendMessage(chatId, paymentText, {
+    parse_mode: 'Markdown',
+    disable_web_page_preview: true,
+    reply_markup: {
+      inline_keyboard: [
+        [
+          {
+            text: '🔥 Enviar Comprovante de Pagamento 🔥',
+            url: TELEGRAM_CONTACT_URL
+          }
+        ]
+      ]
+    }
+  });
+}
+
+async function sendStartNotification(msg) {
+  accessCount += 1;
+
+  const firstName = msg.from?.first_name || 'Cliente';
