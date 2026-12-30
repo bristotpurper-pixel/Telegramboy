@@ -58,9 +58,9 @@ const salesText = [
 
 const paymentText1 = [
   '⚡ <b>Para entrar agora:</b>',
-  'Faça o Pix na chave abaixo',
+  'Faça o Pix na chave Thiago Moreno celular',
   '',
-  '📲 <b>Após o pagamento, clique abaixo para enviar o comprovante e liberar seu acesso imediato</b> ✈️👇🔥'
+  '📲 <b>Após pagamento, clique no link para enviar o comprovante e liberar seu acesso imediato</b> ✈️👇🔥'
 ].join('\n');
 
 const paymentText2 = '<a href="tel:+5551986303107">51986303107</a>';
