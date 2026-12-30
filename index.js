@@ -62,7 +62,7 @@ const paymentText = [
   '2️⃣ Envie o comprovante pelo botão abaixo para receber seu link de acesso imediato 🚀',
   '',
   '🔑 <b>Chave Pix (Celular — toque para copiar):</b>',
-  '<a href="tel:+5551986303107">51986303107</a>',
+  '<a href="tel:+5551986303107">+55 51 98630-3107</a>',
   '👤 Thiago Moreno',
   '',
   '📲 <b>Após o pagamento, clique abaixo e envie o comprovante para liberar seu acesso</b> 👇🔥'
