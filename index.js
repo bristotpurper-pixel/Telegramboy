@@ -56,15 +56,14 @@ const salesText = [
   '💳 <b>Pagamento único: R$ 39,90</b> (sem mensalidade) ✅'
 ].join('\n');
 
-const paymentText = [
+const paymentText1 = [
   '⚡ <b>Para entrar agora:</b>',
-  '1️⃣ Faça o Pix na chave abaixo',
-  '2️⃣ Envie o comprovante pelo botão para ter acesso imediato 🚀',
+  'Faça o Pix na chave abaixo',
   '',
-  '<a href="tel:+5551986303107">+55 51 98630-3107</a> 🔑 Thiago Moreno',
-  '',
-  '📲 <b>Após o pagamento, clique abaixo para enviar o comprovante e liberar seu acesso</b> 👇🔥'
+  '📲 <b>Após o pagamento, clique abaixo para enviar o comprovante e liberar seu acesso imediato</b> ✈️👇🔥'
 ].join('\n');
+
+const paymentText2 = '<a href="tel:+5551986303107">51986303107</a>';
 
 let accessCount = 0;
 let lastConflictLog = 0;
@@ -113,9 +112,14 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  await bot.sendMessage(chatId, paymentText, {
+  await bot.sendMessage(chatId, paymentText1, {
     parse_mode: 'HTML',
-    disable_web_page_preview: true,
+    disable_web_page_preview: true
+  });
+
+  await bot.sendMessage(chatId, paymentText2, {
+    parse_mode: 'HTML',
+    disable_web_page_preview: false,
     reply_markup: {
       inline_keyboard: [
         [
