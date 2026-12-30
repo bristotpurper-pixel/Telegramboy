@@ -35,9 +35,7 @@ bot.deleteWebHook({ drop_pending_updates: false }).catch((err) => {
   console.error('Aviso ao remover webhook:', err.message);
 });
 
-// ATENÇÃO: No print do @ShowJsonBot apareceu apenas o file_id da "thumbnail" (miniatura).
-// Se o Telegram recusar ou mandar imagem parada, suba a mensagem no @ShowJsonBot e cole aqui o file_id principal do vídeo (começa com BAAC...).
-const VIDEO_FILE_ID = 'AAMCAQADGQEAATFlbGs088THyWjwG0L1U3ncjAtX3_N5AAJlCAACDB6oRQR1p4-Fb06vAQAHbQADPQQ';
+const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExZWxrNPPEx8lo8BtC9VN53IwLV9_zeQACZQgAAgweqEUEdaePhW9Orz0E';
 
 const photos = [
   'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt',
@@ -95,7 +93,7 @@ function formatBrazilDateTime(date = new Date()) {
 async function sendSalesFlow(chatId) {
   let mediaGroupSent = false;
 
-  // 1) Tenta enviar o vídeo no topo + as 4 fotos agrupadas com a copy
+  // 1) Tenta enviar o vídeo no topo + as 4 fotos agrupadas em um único bloco com a copy
   try {
     await bot.sendMediaGroup(chatId, [
       {
@@ -111,24 +109,40 @@ async function sendSalesFlow(chatId) {
     ]);
     mediaGroupSent = true;
   } catch (err) {
-    console.error('Falha ao enviar mídia em grupo, tentando individualmente:', err.message);
+    console.error('Falha ao enviar mídia em grupo, tentando vídeo + bloco de fotos:', err.message);
 
     try {
-      await bot.sendVideo(chatId, VIDEO_FILE_ID);
+      await bot.sendVideo(chatId, VIDEO_FILE_ID, {
+        caption: salesText,
+        parse_mode: 'Markdown'
+      });
+      mediaGroupSent = true;
     } catch (videoErr) {
       console.error('Falha ao enviar o vídeo:', videoErr.message);
     }
 
-    for (let i = 0; i < photos.length; i += 1) {
-      try {
-        await bot.sendPhoto(chatId, photos[i]);
-      } catch (photoErr) {
-        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
+    // Envia as fotos juntas em bloco (álbum) para não poluir o chat
+    try {
+      await bot.sendMediaGroup(
+        chatId,
+        photos.map((url) => ({
+          type: 'photo',
+          media: url
+        }))
+      );
+    } catch (photosGroupErr) {
+      console.error('Falha ao enviar fotos em bloco, tentando individualmente:', photosGroupErr.message);
+      for (let i = 0; i < photos.length; i += 1) {
+        try {
+          await bot.sendPhoto(chatId, photos[i]);
+        } catch (photoErr) {
+          console.error(`Falha na foto ${i + 1}:`, photoErr.message);
+        }
       }
     }
   }
 
-  // Fallback de texto caso o sendMediaGroup tenha falhado
+  // Fallback de texto caso nem o grupo nem o vídeo tenham saído
   if (!mediaGroupSent) {
     await bot.sendMessage(chatId, salesText, {
       parse_mode: 'Markdown',
