@@ -124,7 +124,7 @@ async function sendSalesFlow(chatId) {
       inline_keyboard: [
         [
           {
-            text: '🔥 Clique aqui 🔥',
+            text: '🔥 Clique aqui para enviar o comprovante 🔥',
             url: TELEGRAM_CONTACT_URL
           }
         ]
