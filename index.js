@@ -13,11 +13,11 @@ if (!TOKEN) {
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Bot está a correr!\n');
+  res.end('Bot está rodando!\n');
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Servidor HTTP a correr na porta ${PORT}`);
+  console.log(`Servidor HTTP rodando na porta ${PORT}`);
 });
 
 const bot = new TelegramBot(TOKEN, {
@@ -30,36 +30,44 @@ const bot = new TelegramBot(TOKEN, {
   }
 });
 
-// 3 fotos novas no topo (sem repetição)
+// Garante que não haja webhook ativo conflitando com o polling
+bot.deleteWebHook({ drop_pending_updates: false }).catch((err) => {
+  console.error('Aviso ao remover webhook:', err.message);
+});
+
+const VIDEO_URL = 'https://drive.google.com/uc?export=download&id=1JkNlwGY_RjFYZWWun1wNjJCD7EZOAtJM';
+
 const photos = [
-  'https://drive.google.com/uc?export=view&id=14MbSUS4_dOucJUj-af5pNMA8RJbfamBc',
   'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt',
-  'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I'
+  'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
+  'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1'
 ];
 
 const salesText = [
-  'VEM PARTICIPAR DO GRUPO 😈🔥💦',
-  'MAIS DE 1000 VÍDEOS',
+  '*VEM PARTICIPAR DO GRUPO 😈🔥💦*',
   '',
-  'PARTICIPANTES ,👇',
+  'Mais de *1.000 vídeos* liberados — e você leva *3 GRUPOS EM 1 SÓ* 😋',
   '',
-  'GAYS',
-  'TRANS',
-  'GURIAS DO JOB',
-  'CASAIS',
-  'MULHER ATRÁS DE SEXO',
-  'E MUITO MAIS',
+  'O que rola por lá 👇',
+  '• Gurias do job',
+  '• Casais',
+  '• Mulheres atrás de sexo',
+  '• Gays',
+  '• Trans',
   '',
-  'Pagamento único 👇👇',
-  '💲39.90',
-  '',
-  '3 GRUPOS EM 1 SÓ 😋',
+  '💳 *Pagamento único: R$ 39,90* (sem mensalidade)'
+].join('\n');
+
+const paymentText = [
+  '*Para entrar agora:*',
+  '1. Faça o Pix na chave abaixo (toque para copiar)',
+  '2. Envie o comprovante de pagamento pelo botão abaixo para receber seu link de acesso imediato',
   '',
   'Pix 👇',
+  '`51986303107`',
+  'Thiago Moreno',
   '',
-  '51986303107',
-  '',
-  'Thiago Moreno'
+  'Após o pagamento, clique abaixo e envie o comprovante para liberar seu acesso 👇'
 ].join('\n');
 
 let accessCount = 0;
@@ -84,18 +92,29 @@ function formatBrazilDateTime(date = new Date()) {
 async function sendSalesFlow(chatId) {
   let mediaGroupSent = false;
 
-  // 1) Envia as 3 fotos primeiro
+  // 1) Tenta enviar o vídeo no topo + as 3 fotos agrupadas com a copy
   try {
-    await bot.sendMediaGroup(
-      chatId,
-      photos.map((url) => ({
+    await bot.sendMediaGroup(chatId, [
+      {
+        type: 'video',
+        media: VIDEO_URL,
+        caption: salesText,
+        parse_mode: 'Markdown'
+      },
+      ...photos.map((url) => ({
         type: 'photo',
         media: url
       }))
-    );
+    ]);
     mediaGroupSent = true;
   } catch (err) {
-    console.error('Falha ao enviar mídia em grupo, a tentar foto a foto:', err.message);
+    console.error('Falha ao enviar mídia em grupo, tentando individualmente:', err.message);
+
+    try {
+      await bot.sendVideo(chatId, VIDEO_URL);
+    } catch (videoErr) {
+      console.error('Falha ao enviar o vídeo:', videoErr.message);
+    }
 
     for (let i = 0; i < photos.length; i += 1) {
       try {
@@ -106,17 +125,26 @@ async function sendSalesFlow(chatId) {
     }
   }
 
-  // 2) Envia o texto de vendas
-  await bot.sendMessage(chatId, salesText, {
-    parse_mode: 'Markdown',
-    disable_web_page_preview: true
-  });
+  // Fallback de texto caso o sendMediaGroup tenha falhado
+  if (!mediaGroupSent) {
+    await bot.sendMessage(chatId, salesText, {
+      parse_mode: 'Markdown',
+      disable_web_page_preview: true
+    });
+  }
 
-  // 3) Envia o botão com o link
-  await bot.sendMessage(chatId, 'Finalize o seu pagamento e envie o comprovativo:', {
+  // 2) Bloco separado de pagamento + botão com foguinhos
+  await bot.sendMessage(chatId, paymentText, {
+    parse_mode: 'Markdown',
+    disable_web_page_preview: true,
     reply_markup: {
       inline_keyboard: [
-        [{ text: 'Clique aqui para enviar o comprovativo', url: TELEGRAM_CONTACT_URL }]
+        [
+          {
+            text: '🔥 Enviar Comprovante de Pagamento 🔥',
+            url: TELEGRAM_CONTACT_URL
+          }
+        ]
       ]
     }
   });
@@ -130,9 +158,7 @@ async function sendStartNotification(msg) {
     ? ` (@${escapeMarkdown(msg.from.username)})`
     : '';
   const userId = msg.from?.id ?? 'desconhecido';
-  const timestamp = formatBrazilDateTime(
-    new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000)
-  );
+  const timestamp = formatBrazilDateTime(new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000));
 
   const textoAviso = [
     `📊 *Novo acesso #${accessCount}*`,
@@ -165,7 +191,7 @@ bot.on('polling_error', (err) => {
   if (String(err.message).includes('409 Conflict')) {
     if (now - lastConflictLog > 15000) {
       lastConflictLog = now;
-      console.error('polling_error (409): outra instância ativa a usar o token.');
+      console.error('polling_error (409): outra instância ativa usando o token. Verifique se há outro serviço no Render.');
     }
     return;
   }
@@ -173,7 +199,7 @@ bot.on('polling_error', (err) => {
 });
 
 async function shutdown(signal) {
-  console.log(`Recebido ${signal}, a encerrar polling com segurança...`);
+  console.log(`Recebido ${signal}, encerrando polling com segurança...`);
   try {
     await bot.stopPolling({ cancel: true });
   } catch (_) {}
