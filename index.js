@@ -35,12 +35,15 @@ bot.deleteWebHook({ drop_pending_updates: false }).catch((err) => {
   console.error('Aviso ao remover webhook:', err.message);
 });
 
-const VIDEO_URL = 'https://drive.google.com/uc?export=download&id=1JkNlwGY_RjFYZWWun1wNjJCD7EZOAtJM';
+// ATENÇÃO: No print do @ShowJsonBot apareceu apenas o file_id da "thumbnail" (miniatura).
+// Se o Telegram recusar ou mandar imagem parada, suba a mensagem no @ShowJsonBot e cole aqui o file_id principal do vídeo (começa com BAAC...).
+const VIDEO_FILE_ID = 'AAMCAQADGQEAATFlbGs088THyWjwG0L1U3ncjAtX3_N5AAJlCAACDB6oRQR1p4-Fb06vAQAHbQADPQQ';
 
 const photos = [
   'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt',
+  'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
-  'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1'
+  'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I'
 ];
 
 const salesText = [
@@ -92,12 +95,12 @@ function formatBrazilDateTime(date = new Date()) {
 async function sendSalesFlow(chatId) {
   let mediaGroupSent = false;
 
-  // 1) Tenta enviar o vídeo no topo + as 3 fotos agrupadas com a copy
+  // 1) Tenta enviar o vídeo no topo + as 4 fotos agrupadas com a copy
   try {
     await bot.sendMediaGroup(chatId, [
       {
         type: 'video',
-        media: VIDEO_URL,
+        media: VIDEO_FILE_ID,
         caption: salesText,
         parse_mode: 'Markdown'
       },
@@ -111,7 +114,7 @@ async function sendSalesFlow(chatId) {
     console.error('Falha ao enviar mídia em grupo, tentando individualmente:', err.message);
 
     try {
-      await bot.sendVideo(chatId, VIDEO_URL);
+      await bot.sendVideo(chatId, VIDEO_FILE_ID);
     } catch (videoErr) {
       console.error('Falha ao enviar o vídeo:', videoErr.message);
     }
