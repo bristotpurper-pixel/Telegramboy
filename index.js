@@ -6,6 +6,9 @@ const TOKEN = (process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '').tr
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 const ADMIN_USER_ID = String(process.env.ADMIN_USER_ID || '6712740219');
 
+// ID do vídeo extraído do JSON
+const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExZpxrNTsRDCwGOq8QkwAB-kaFGlfPgvIAApEKAAKdDrBF87eirceacx89BA';
+
 if (!TOKEN) {
   console.error('Erro: defina BOT_TOKEN ou TELEGRAM_BOT_TOKEN nas variáveis de ambiente.');
   process.exit(1);
@@ -70,7 +73,7 @@ let lastConflictLog = 0;
 
 function escapeHtml(text = '') {
   return String(text)
-    .replace(/&/g, '&')
+    .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -88,6 +91,22 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
+  // 1. Dispara o vídeo primeiro, isolado e aguardando confirmação
+  try {
+    await bot.sendVideo(chatId, VIDEO_FILE_ID, {
+      supports_streaming: true
+    });
+  } catch (videoErr) {
+    const errorMsg = videoErr?.response?.body?.description || videoErr.message;
+    console.error('Falha ao enviar vídeo:', videoErr?.response?.body || videoErr.message);
+    try {
+      await bot.sendMessage(ADMIN_USER_ID, `⚠️ <b>Falha no vídeo</b> para <code>${chatId}</code>:\n${escapeHtml(errorMsg)}`, {
+        parse_mode: 'HTML'
+      });
+    } catch (_) {}
+  }
+
+  // 2. Depois envia as fotos
   try {
     await bot.sendMediaGroup(
       chatId,
@@ -107,6 +126,7 @@ async function sendSalesFlow(chatId) {
     }
   }
 
+  // 3. Textos de venda e pagamento
   await bot.sendMessage(chatId, salesText, {
     parse_mode: 'HTML',
     disable_web_page_preview: true
@@ -117,6 +137,7 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
+  // 4. Telefone + botão de comprovante
   await bot.sendMessage(chatId, paymentText2, {
     parse_mode: 'HTML',
     disable_web_page_preview: false,
