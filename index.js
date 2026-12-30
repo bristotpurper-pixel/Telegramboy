@@ -34,7 +34,6 @@ const bot = new TelegramBot(TOKEN, {
   }
 });
 
-// Ordem invertida: a última foto foi para a primeira posição e a primeira foi para a última
 const photos = [
   'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
@@ -92,7 +91,6 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
-  // 1) Fotos agrupadas em bloco (ordem invertida)
   try {
     await bot.sendMediaGroup(
       chatId,
@@ -112,13 +110,11 @@ async function sendSalesFlow(chatId) {
     }
   }
 
-  // 2) Conteúdo de vendas separado
   await bot.sendMessage(chatId, salesText, {
     parse_mode: 'HTML',
     disable_web_page_preview: true
   });
 
-  // 3) Bloco separado de pagamento (Pix clicável para copiar via tag a) + botão com foguinhos
   await bot.sendMessage(chatId, paymentText, {
     parse_mode: 'HTML',
     disable_web_page_preview: true,
@@ -126,7 +122,7 @@ async function sendSalesFlow(chatId) {
       inline_keyboard: [
         [
           {
-            text: '🔥 Enviar Comprovante de Pagamento 🔥',
+            text: '🔥 Clique aqui 🔥',
             url: TELEGRAM_CONTACT_URL
           }
         ]
