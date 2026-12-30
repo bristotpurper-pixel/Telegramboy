@@ -63,7 +63,7 @@ const paymentText = [
   '2️⃣ Envie o comprovante pelo botão abaixo para receber seu link de acesso imediato 🚀',
   '',
   '🔑 <b>Chave Pix (Celular — toque para copiar):</b>',
-  '<code>51986303107</code>',
+  '<a href="tel:+5551986303107">51986303107</a>',
   '👤 Thiago Moreno',
   '',
   '📲 <b>Após o pagamento, clique abaixo e envie o comprovante para liberar seu acesso</b> 👇🔥'
@@ -74,7 +74,7 @@ let lastConflictLog = 0;
 
 function escapeHtml(text = '') {
   return String(text)
-    .replace(/&/g, '&amp;')
+    .replace(/&/g, '&')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -118,7 +118,7 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  // 3) Bloco separado de pagamento (Pix clicável para copiar) + botão com foguinhos
+  // 3) Bloco separado de pagamento (Pix clicável para copiar via tag a) + botão com foguinhos
   await bot.sendMessage(chatId, paymentText, {
     parse_mode: 'HTML',
     disable_web_page_preview: true,
