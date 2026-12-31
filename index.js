@@ -84,7 +84,7 @@ let isShuttingDown = false;
 
 function escapeHtml(text = '') {
   return String(text)
-    .replace(/&/g, '&amp;')
+    .replace(/&/g, '&')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -195,3 +195,67 @@ async function sendStartNotification(msg) {
     });
   } catch (err) {
     console.error('Falha ao enviar notificação para o admin:', err.message);
+  }
+}
+
+bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  try {
+    await sendSalesFlow(msg.chat.id);
+    await sendStartNotification(msg);
+  } catch (err) {
+    console.error('Erro no fluxo /start:', err?.response?.body || err.message);
+  }
+});
+
+bot.on('polling_error', (err) => {
+  const now = Date.now();
+  const msg = String(err?.message || '');
+  if (msg.includes('409 Conflict')) {
+    if (now - lastConflictLog > 15000) {
+      lastConflictLog = now;
+      console.error('polling_error (409): outra instância ativa usando o token.');
+    }
+    return;
+  }
+  console.error('polling_error:', err?.response?.body || msg);
+});
+
+async function startBot() {
+  try {
+    await bot.deleteWebHook({ drop_pending_updates: false });
+  } catch (err) {
+    console.error('Aviso ao remover webhook:', err?.response?.body || err.message);
+  }
+
+  try {
+    await bot.startPolling({ restart: false });
+    console.log('Polling do Telegram iniciado.');
+  } catch (err) {
+    console.error('Falha ao iniciar polling:', err?.response?.body || err.message);
+  }
+}
+
+startBot();
+
+async function shutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`Recebido ${signal}, encerrando polling com segurança...`);
+  try {
+    await bot.stopPolling({ cancel: true });
+  } catch (_) {}
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000);
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+process.on('unhandledRejection', (reason) => {
+  console.error('unhandledRejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('uncaughtException:', err);
+  shutdown('uncaughtException');
+});
