@@ -70,14 +70,6 @@ const salesText = [
   'R$ 39,90 😈'
 ].join('\n');
 
-const paymentText1 = [
-  '⚡ <b>Para entrar agora:</b>',
-  '',
-  'Faça o Pix na chave ',
-  'Thiago Moreno ',
-  '📲celular'
-].join('\n');
-
 let accessCount = 0;
 let lastConflictLog = 0;
 let isShuttingDown = false;
@@ -138,17 +130,11 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  await bot.sendMessage(chatId, paymentText1, {
-    parse_mode: 'HTML',
-    disable_web_page_preview: true
-  });
-
   await bot.sendMessage(
     chatId,
     '<b>⚡ Para liberar seu acesso agora:</b>\n\n' +
-      '1. Toque e copie a chave Pix abaixo.\n' +
-      '2. Realize o pagamento.\n' +
-      '3. Me envie o comprovante no botão para receber o link do grupo na hora.',
+      'Toque e copie a chave Pix (📲 celular — Thiago Moreno) abaixo.\n' +
+      'Me envie o comprovante clicando no botão para receber o link do grupo na hora.',
     {
       parse_mode: 'HTML',
       disable_web_page_preview: true
