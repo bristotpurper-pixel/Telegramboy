@@ -10,8 +10,6 @@ const TOKEN = (process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '').tr
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 const ADMIN_USER_ID = String(process.env.ADMIN_USER_ID || '6712740219');
 
-const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExZpxrNTsRDCwGOq8QkwAB-kaFGlfPgvIAApEKAAKdDrBF87eirceacx89BA';
-
 if (!TOKEN) {
   console.error('Erro: defina BOT_TOKEN ou TELEGRAM_BOT_TOKEN nas variáveis de ambiente.');
   process.exit(1);
@@ -92,20 +90,7 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
-  try {
-    await bot.sendVideo(chatId, VIDEO_FILE_ID, {
-      supports_streaming: true
-    });
-  } catch (videoErr) {
-    const errorMsg = videoErr?.response?.body?.description || videoErr.message;
-    console.error('Falha ao enviar vídeo:', videoErr?.response?.body || videoErr.message);
-    try {
-      await bot.sendMessage(ADMIN_USER_ID, `⚠️ <b>Falha no vídeo</b> para <code>${chatId}</code>:\n${escapeHtml(errorMsg)}`, {
-        parse_mode: 'HTML'
-      });
-    } catch (_) {}
-  }
-
+  // Envia as 4 fotos diretamente
   try {
     await bot.sendMediaGroup(
       chatId,
@@ -125,6 +110,7 @@ async function sendSalesFlow(chatId) {
     }
   }
 
+  // Textos de venda e pagamento
   await bot.sendMessage(chatId, salesText, {
     parse_mode: 'HTML',
     disable_web_page_preview: true
@@ -135,6 +121,7 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
+  // Copia e Cola automático e botão de comprovante manual
   await bot.sendMessage(chatId, '📋 <b>Copia e cola abaixo (toque para copiar):</b>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true
