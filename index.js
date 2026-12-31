@@ -132,9 +132,9 @@ async function sendSalesFlow(chatId) {
 
   await bot.sendMessage(
     chatId,
-    '<b>⚡ Para liberar seu acesso agora:</b>\n\n' +
-      'Toque e copie a chave Pix (📲 celular — Thiago Moreno) abaixo.\n' +
-      'Me envie o comprovante clicando no botão para receber o link do grupo na hora.',
+    '<b>🎉 Para liberar seu acesso agora:</b>\n\n' +
+      '1️⃣ Para liberar o acesso agora, toque e copie a chave Pix abaixo (📲 celular — Thiago Moreno).\n' +
+      '2️⃣ Me envie o comprovante clicando no botão abaixo.',
     {
       parse_mode: 'HTML',
       disable_web_page_preview: true
