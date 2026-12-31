@@ -84,7 +84,7 @@ let isShuttingDown = false;
 
 function escapeHtml(text = '') {
   return String(text)
-    .replace(/&/g, '&')
+    .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -143,31 +143,36 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
- await bot.sendMessage(chatId, '<b>⚡ Para liberar seu acesso agora:</b>\n\n' +
-  '1. Toque e copie a chave Pix abaixo.\n' +
-  '2. Realize o pagamento.\n' +
-  '3. Me envie o comprovante no botão para receber o link do grupo na hora.', {
-  parse_mode: 'HTML',
-  disable_web_page_preview: true
-});
+  await bot.sendMessage(
+    chatId,
+    '<b>⚡ Para liberar seu acesso agora:</b>\n\n' +
+      '1. Toque e copie a chave Pix abaixo.\n' +
+      '2. Realize o pagamento.\n' +
+      '3. Me envie o comprovante no botão para receber o link do grupo na hora.',
+    {
+      parse_mode: 'HTML',
+      disable_web_page_preview: true
+    }
+  );
 
   await bot.sendMessage(chatId, '<code>🔑51986303107</code>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true
   });
 
- await bot.sendMessage(
-  chatId,
-  '<b>Confirme seu envio clicando abaixo:</b>',
-  {
-    parse_mode: 'HTML',
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: '🔥 Enviar comprovante 🔥', url: TELEGRAM_CONTACT_URL }],
-      ],
-    },
-  }
-);
+  await bot.sendMessage(
+    chatId,
+    '<b>Confirme seu envio clicando abaixo:</b>',
+    {
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '🔥 Enviar comprovante 🔥', url: TELEGRAM_CONTACT_URL }]
+        ]
+      }
+    }
+  );
+}
 
 async function sendStartNotification(msg) {
   accessCount += 1;
