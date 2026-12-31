@@ -128,6 +128,19 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
+  await bot.sendMessage(
+    chatId,
+    '<b>Pix celular 👇</b>\n' +
+      'Toque na chave abaixo para copiar (<b>Thiago Moreno</b>):\n\n' +
+      '1️⃣ Faça o Pix e clique no botão abaixo para enviar o comprovante.\n' +
+      '2️⃣ Assim que eu conferir o comprovante, mando o link do grupo por aqui mesmo 🫱🏾‍🫲🏿\n\n' +
+      'Dúvidas? Chama no privado 🚨',
+    {
+      parse_mode: 'HTML',
+      disable_web_page_preview: true
+    }
+  );
+
   await bot.sendMessage(chatId, '<code>51986303107</code>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true,
