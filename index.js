@@ -43,14 +43,14 @@ const VIDEO_FILE_IDS = [
   'BAACAgEAAxkBAAExaadrNiZVkBz3zUf2mWf8uiKDuKafmAADEAAC0fOwRbztRQ-6FxgNPQQ'
 ];
 
-const photos = [
+const PHOTOS = [
   'https://drive.google.com/uc?export=view&id=1pl2AtBzxDI0FvQK5tAgJWueJzMnbaxVF',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
   'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1',
   'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt'
 ];
 
-const salesText = [
+const SALES_TEXT = [
   '❇️ <b>GRUPO TEM VÁRIAS CASAS</b>',
   '❇️ +2.000 VÍDEOS FEITOS PELOS PRÓPRIOS PARTICIPANTES',
   '❇️ CONTATINHO DIRETO DAS GURIAS',
@@ -66,6 +66,16 @@ const salesText = [
   '📍 <b>Galera de Porto Alegre e região</b> 🏆',
   '',
   '💳 <b>PAGAMENTO ÚNICO: R$ 39,90</b> 🤑'
+].join('\n');
+
+const PIX_INSTRUCTIONS_TEXT = [
+  '2️⃣ Assim que eu conferir o comprovante, mando o link do grupo NA HORA 🫱🏾‍🫲🏿',
+  '1️⃣ Faça o Pix e clique no botão abaixo para enviar o comprovante.',
+  '',
+  'Dúvidas? Chama no privado 🚨',
+  '',
+  '<b>Pix celular 👇</b>',
+  '(<b>Thiago Moreno</b>)'
 ].join('\n');
 
 let accessCount = 0;
@@ -91,36 +101,126 @@ function formatBrazilDateTime(date = new Date()) {
   }).format(date);
 }
 
-async function sendSalesFlow(chatId) {
+async function sendMediaSection(chatId) {
   for (let i = 0; i < VIDEO_FILE_IDS.length; i += 1) {
     try {
       await bot.sendVideo(chatId, VIDEO_FILE_IDS[i], {
         supports_streaming: true
       });
-    } catch (videoErr) {
-      console.error(`Erro ao enviar vídeo ${i + 1}:`, videoErr?.response?.body || videoErr.message);
+    } catch (err) {
+      console.error(`Erro ao enviar vídeo ${i + 1}:`, err?.response?.body || err.message);
     }
   }
 
-  const media = photos.map((url) => ({
+  const mediaGroup = PHOTOS.map((url) => ({
     type: 'photo',
     media: url
   }));
 
   try {
-    await bot.sendMediaGroup(chatId, media);
-  } catch (mediaGroupErr) {
-    console.error(
-      'Falha ao enviar fotos em bloco, tentando individualmente:',
-      mediaGroupErr?.response?.body || mediaGroupErr.message
-    );
-    for (let i = 0; i < photos.length; i += 1) {
+    await bot.sendMediaGroup(chatId, mediaGroup);
+  } catch (err) {
+    console.error('Falha no media group, enviando fotos avulsas:', err?.response?.body || err.message);
+    for (let i = 0; i < PHOTOS.length; i += 1) {
       try {
-        await bot.sendPhoto(chatId, photos[i]);
+        await bot.sendPhoto(chatId, PHOTOS[i]);
       } catch (photoErr) {
-        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
+        console.error(`Erro na foto ${i + 1}:`, photoErr?.response?.body || photoErr.message);
       }
     }
   }
+}
 
-  await bot.sendMessage(
+async function sendSalesFlow(chatId) {
+  await sendMediaSection(chatId);
+
+  await bot.sendMessage(chatId, SALES_TEXT, {
+    parse_mode: 'HTML',
+    disable_web_page_preview: true
+  });
+
+  await bot.sendMessage(chatId, PIX_INSTRUCTIONS_TEXT, {
+    parse_mode: 'HTML',
+    disable_web_page_preview: true
+  });
+
+  await bot.sendMessage(chatId, '<code>51986303107</code>', {
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: '🔥 ENVIO DE COMPROVANTE 🔥', url: TELEGRAM_CONTACT_URL }]
+      ]
+    }
+  });
+}
+
+async function sendStartNotification(msg) {
+  accessCount += 1;
+
+  const firstName = msg.from?.first_name || 'Cliente';
+  const username = msg.from?.username ? ` (@${escapeHtml(msg.from.username)})` : '';
+  const userId = msg.from?.id ?? 'desconhecido';
+  const timestamp = formatBrazilDateTime(
+    new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000)
+  );
+
+  const aviso = [
+    `📊 <b>Novo acesso #${accessCount}</b>`,
+    `👤 ${escapeHtml(firstName)}${username}`,
+    `🆔 ID: <code>${userId}</code>`,
+    `🕒 ${timestamp}`
+  ].join('\n');
+
+  try {
+    await bot.sendMessage(ADMIN_USER_ID, aviso, {
+      parse_mode: 'HTML',
+      disable_notification: false
+    });
+  } catch (err) {
+    console.error('Erro ao notificar admin:', err?.response?.body || err.message);
+  }
+}
+
+bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  try {
+    await sendSalesFlow(msg.chat.id);
+    await sendStartNotification(msg);
+  } catch (err) {
+    console.error('Erro no /start:', err?.response?.body || err.message);
+  }
+});
+
+bot.on('polling_error', (err) => {
+  const now = Date.now();
+  const message = String(err?.message || '');
+  if (message.includes('409 Conflict')) {
+    if (now - lastConflictLog > 15000) {
+      lastConflictLog = now;
+      console.error('polling_error (409): outra instância usando o token.');
+    }
+    return;
+  }
+  console.error('polling_error:', err?.response?.body || message);
+});
+
+async function startBot() {
+  try {
+    await bot.deleteWebHook({ drop_pending_updates: false });
+  } catch (err) {
+    console.error('Aviso ao remover webhook:', err?.response?.body || err.message);
+  }
+
+  try {
+    await bot.startPolling({ restart: false });
+    console.log('Polling do Telegram iniciado.');
+  } catch (err) {
+    console.error('Falha ao iniciar polling:', err?.response?.body || err.message);
+  }
+}
+
+startBot();
+
+async function shutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown
