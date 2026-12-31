@@ -6,12 +6,6 @@ const TOKEN = (process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '').tr
 const TELEGRAM_CONTACT_URL = 'https://t.me/thiagopurper';
 const ADMIN_USER_ID = String(process.env.ADMIN_USER_ID || '6712740219');
 
-const PUBLIC_URL = (process.env.RENDER_EXTERNAL_URL || 'https://telegram-boy-p1gq.onrender.com')
-  .trim()
-  .replace(/\/+$/, '');
-const WEBHOOK_PATH = '/webhook';
-const WEBHOOK_URL = `${PUBLIC_URL}${WEBHOOK_PATH}`;
-
 // ID do vídeo extraído do JSON
 const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExZpxrNTsRDCwGOq8QkwAB-kaFGlfPgvIAApEKAAKdDrBF87eirceacx89BA';
 
@@ -20,10 +14,31 @@ if (!TOKEN) {
   process.exit(1);
 }
 
-const bot = new TelegramBot(TOKEN, { polling: false });
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Bot está rodando!\n');
+});
+
+server.on('error', (err) => {
+  console.error('Erro no servidor HTTP:', err.message);
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Servidor HTTP rodando na porta ${PORT}`);
+});
+
+const bot = new TelegramBot(TOKEN, {
+  polling: {
+    interval: 1000,
+    autoStart: false,
+    params: {
+      timeout: 30
+    }
+  }
+});
 
 const photos = [
-  'https://drive.google.com/uc?export=view&id=1pl2AtBzxDI0FvQK5tAgJWueJzMnbaxVF',
+  'https://drive.google.com/uc?export=view&id=1I_iaxN5dKqSZNRcYRFQKidatbrZOdQ3I',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
   'https://drive.google.com/uc?export=view&id=1jtNVrTM7V1fqzsZ8zfeWPC6LSa80AGF1',
   'https://drive.google.com/uc?export=view&id=1UNr_chr3-ahugDT6QNYlU5eU0HS12aqt'
@@ -54,6 +69,7 @@ const paymentText1 = [
 const paymentText2 = '<a href="tel:+5551986303107">51986303107</a>';
 
 let accessCount = 0;
+let lastConflictLog = 0;
 
 function escapeHtml(text = '') {
   return String(text)
@@ -77,4 +93,147 @@ function formatBrazilDateTime(date = new Date()) {
 async function sendSalesFlow(chatId) {
   // 1. Dispara o vídeo primeiro, isolado e aguardando confirmação
   try {
-    await bot.sendVideo(
+    await bot.sendVideo(chatId, VIDEO_FILE_ID, {
+      supports_streaming: true
+    });
+  } catch (videoErr) {
+    const errorMsg = videoErr?.response?.body?.description || videoErr.message;
+    console.error('Falha ao enviar vídeo:', videoErr?.response?.body || videoErr.message);
+    try {
+      await bot.sendMessage(ADMIN_USER_ID, `⚠️ <b>Falha no vídeo</b> para <code>${chatId}</code>:\n${escapeHtml(errorMsg)}`, {
+        parse_mode: 'HTML'
+      });
+    } catch (_) {}
+  }
+
+  // 2. Depois envia as fotos
+  try {
+    await bot.sendMediaGroup(
+      chatId,
+      photos.map((url) => ({
+        type: 'photo',
+        media: url
+      }))
+    );
+  } catch (photosGroupErr) {
+    console.error('Falha ao enviar fotos em bloco, tentando individualmente:', photosGroupErr?.response?.body || photosGroupErr.message);
+    for (let i = 0; i < photos.length; i += 1) {
+      try {
+        await bot.sendPhoto(chatId, photos[i]);
+      } catch (photoErr) {
+        console.error(`Falha na foto ${i + 1}:`, photoErr.message);
+      }
+    }
+  }
+
+  // 3. Textos de venda e pagamento
+  await bot.sendMessage(chatId, salesText, {
+    parse_mode: 'HTML',
+    disable_web_page_preview: true
+  });
+
+  await bot.sendMessage(chatId, paymentText1, {
+    parse_mode: 'HTML',
+    disable_web_page_preview: true
+  });
+
+  // 4. Telefone + botão de comprovante
+  await bot.sendMessage(chatId, paymentText2, {
+    parse_mode: 'HTML',
+    disable_web_page_preview: false,
+    reply_markup: {
+      inline_keyboard: [
+        [
+          {
+            text: '🔥 Clique aqui para enviar o comprovante 🔥',
+            url: TELEGRAM_CONTACT_URL
+          }
+        ]
+      ]
+    }
+  });
+}
+
+async function sendStartNotification(msg) {
+  accessCount += 1;
+
+  const firstName = msg.from?.first_name || 'Cliente';
+  const usernamePart = msg.from?.username
+    ? ` (@${escapeHtml(msg.from.username)})`
+    : '';
+  const userId = msg.from?.id ?? 'desconhecido';
+  const timestamp = formatBrazilDateTime(new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000));
+
+  const textoAviso = [
+    `📊 <b>Novo acesso #${accessCount}</b>`,
+    `👤 ${escapeHtml(firstName)}${usernamePart}`,
+    `🆔 ID: <code>${userId}</code>`,
+    `🕒 ${timestamp}`
+  ].join('\n');
+
+  try {
+    await bot.sendMessage(ADMIN_USER_ID, textoAviso, {
+      parse_mode: 'HTML',
+      disable_notification: false
+    });
+  } catch (err) {
+    console.error('Falha ao enviar notificação para o admin:', err.message);
+  }
+}
+
+bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  try {
+    await sendSalesFlow(msg.chat.id);
+    await sendStartNotification(msg);
+  } catch (err) {
+    console.error('Erro no fluxo /start:', err.message);
+  }
+});
+
+bot.on('polling_error', (err) => {
+  const now = Date.now();
+  if (String(err.message).includes('409 Conflict')) {
+    if (now - lastConflictLog > 15000) {
+      lastConflictLog = now;
+      console.error('polling_error (409): outra instância ativa usando o token.');
+    }
+    return;
+  }
+  console.error('polling_error:', err.message);
+});
+
+async function startBot() {
+  try {
+    await bot.deleteWebHook({ drop_pending_updates: false });
+  } catch (err) {
+    console.error('Aviso ao remover webhook:', err?.response?.body || err.message);
+  }
+
+  try {
+    await bot.startPolling({ restart: false });
+    console.log('Polling do Telegram iniciado.');
+  } catch (err) {
+    console.error('Falha ao iniciar polling:', err?.response?.body || err.message);
+  }
+}
+
+startBot();
+
+async function shutdown(signal) {
+  console.log(`Recebido ${signal}, encerrando polling com segurança...`);
+  try {
+    await bot.stopPolling({ cancel: true });
+  } catch (_) {}
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000);
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+process.on('unhandledRejection', (reason) => {
+  console.error('unhandledRejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('uncaughtException:', err);
