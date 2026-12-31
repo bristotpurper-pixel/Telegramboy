@@ -83,7 +83,7 @@ let lastConflictLog = 0;
 
 function escapeHtml(text = '') {
   return String(text)
-    .replace(/&/g, '&')
+    .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -101,16 +101,16 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
-  // Envia primeiro os vídeos individualmente para evitar falhas no sendMediaGroup
-  for (let i = 0; i < VIDEO_FILE_IDS.length; i++) {
+  for (let i = 0; i < VIDEO_FILE_IDS.length; i += 1) {
     try {
-      await bot.sendVideo(chatId, VIDEO_FILE_IDS[i]);
+      await bot.sendVideo(chatId, VIDEO_FILE_IDS[i], {
+        supports_streaming: true
+      });
     } catch (videoErr) {
-      console.error(`Erro ao enviar vídeo ${i + 1}:`, videoErr.message);
+      console.error(`Erro ao enviar vídeo ${i + 1}:`, videoErr?.response?.body || videoErr.message);
     }
   }
 
-  // Envia as fotos em bloco logo em seguida
   const media = photos.map((url) => ({
     type: 'photo',
     media: url
@@ -129,7 +129,6 @@ async function sendSalesFlow(chatId) {
     }
   }
 
-  // Textos de venda e pagamento
   await bot.sendMessage(chatId, salesText, {
     parse_mode: 'HTML',
     disable_web_page_preview: true
@@ -140,7 +139,6 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  // Copia e Cola automático e botão de comprovante manual
   await bot.sendMessage(chatId, '📋 <b>Copia e cola abaixo (toque para copiar):</b>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true
@@ -194,60 +192,4 @@ async function sendStartNotification(msg) {
   }
 }
 
-bot.onText(/^\/start(?:\s|$)/, async (msg) => {
-  try {
-    await sendSalesFlow(msg.chat.id);
-    await sendStartNotification(msg);
-  } catch (err) {
-    console.error('Erro no fluxo /start:', err.message);
-  }
-});
-
-bot.on('polling_error', (err) => {
-  const now = Date.now();
-  if (String(err.message).includes('409 Conflict')) {
-    if (now - lastConflictLog > 15000) {
-      lastConflictLog = now;
-      console.error('polling_error (409): outra instância ativa usando o token.');
-    }
-    return;
-  }
-  console.error('polling_error:', err.message);
-});
-
-async function startBot() {
-  try {
-    await bot.deleteWebHook({ drop_pending_updates: false });
-  } catch (err) {
-    console.error('Aviso ao remover webhook:', err?.response?.body || err.message);
-  }
-
-  try {
-    await bot.startPolling({ restart: false });
-    console.log('Polling do Telegram iniciado.');
-  } catch (err) {
-    console.error('Falha ao iniciar polling:', err?.response?.body || err.message);
-  }
-}
-
-startBot();
-
-async function shutdown(signal) {
-  console.log(`Recebido ${signal}, encerrando polling com segurança...`);
-  try {
-    await bot.stopPolling({ cancel: true });
-  } catch (_) {}
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 3000);
-}
-
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
-
-process.on('unhandledRejection', (reason) => {
-  console.error('unhandledRejection:', reason);
-});
-
-process.on('uncaughtException', (err) => {
-  console.error('uncaughtException:', err);
-});
+bot.onText(/^\/start
