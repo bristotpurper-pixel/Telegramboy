@@ -92,11 +92,14 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
+  console.log(`[FLOW] Iniciando envio para chatId=${chatId}`);
+
   for (let i = 0; i < VIDEO_FILE_IDS.length; i += 1) {
     try {
       await bot.sendVideo(chatId, VIDEO_FILE_IDS[i], {
         supports_streaming: true
       });
+      console.log(`[FLOW] Vídeo ${i + 1} enviado.`);
     } catch (videoErr) {
       console.error(`Erro ao enviar vídeo ${i + 1}:`, videoErr?.response?.body || videoErr.message);
     }
@@ -109,6 +112,7 @@ async function sendSalesFlow(chatId) {
 
   try {
     await bot.sendMediaGroup(chatId, media);
+    console.log('[FLOW] Bloco de fotos enviado.');
   } catch (mediaGroupErr) {
     console.error(
       'Falha ao enviar fotos em bloco, tentando individualmente:',
@@ -150,6 +154,8 @@ async function sendSalesFlow(chatId) {
       ]
     }
   });
+
+  console.log(`[FLOW] Fluxo concluído para chatId=${chatId}`);
 }
 
 async function sendStartNotification(msg) {
@@ -182,6 +188,7 @@ async function sendStartNotification(msg) {
 }
 
 bot.onText(/^\/start(?:\s|$)/, async (msg) => {
+  console.log(`[START] Recebido /start de ${msg.from?.id} (@${msg.from?.username || 'sem_user'})`);
   try {
     await sendSalesFlow(msg.chat.id);
     await sendStartNotification(msg);
