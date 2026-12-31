@@ -132,8 +132,8 @@ async function sendSalesFlow(chatId) {
 
   await bot.sendMessage(
     chatId,
-    '<b>🎉 Para liberar seu acesso agora:</b>\n\n' +
-      '1️⃣ Para liberar o acesso agora, toque e copie a chave Pix abaixo (📲 celular — Thiago Moreno).\n' +
+    '<b>⚡ Para liberar seu acesso agora:</b>\n\n' +
+      '1️⃣ Toque e copie a chave Pix abaixo (📲 celular — Thiago Moreno).\n' +
       '2️⃣ Me envie o comprovante clicando no botão abaixo.',
     {
       parse_mode: 'HTML',
@@ -143,21 +143,13 @@ async function sendSalesFlow(chatId) {
 
   await bot.sendMessage(chatId, '<code>🔑51986303107</code>', {
     parse_mode: 'HTML',
-    disable_web_page_preview: true
-  });
-
-  await bot.sendMessage(
-    chatId,
-    '<b>Confirme seu envio clicando abaixo:</b>',
-    {
-      parse_mode: 'HTML',
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '🔥 Enviar comprovante 🔥', url: TELEGRAM_CONTACT_URL }]
-        ]
-      }
+    disable_web_page_preview: true,
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: '🔥 Enviar comprovante 🔥', url: TELEGRAM_CONTACT_URL }]
+      ]
     }
-  );
+  });
 }
 
 async function sendStartNotification(msg) {
