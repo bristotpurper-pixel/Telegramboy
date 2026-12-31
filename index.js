@@ -60,14 +60,14 @@ const salesText = [
   'CASAIS PROCURANDO OUTROS CASAIS',
   '',
   '✨ <b>O que rolar por lá</b> 👇',
-  '• Gurias do job',
-  '• Casais',
-  '• Mulheres atrás de sexo',
-  '• Trans',
+  '• SWING',
+  '• JOB',
+  '• BRODERAGEM ',
+  '• CONTEÚDO MEU ',
   '',
   '💳 <b>PAGA UMA VEZ SÓ</b>  👇',
   '',
-  'R$ 29,90 😈'
+  'R$ 39,90 😈'
 ].join('\n');
 
 const paymentText1 = [
