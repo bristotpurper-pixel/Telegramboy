@@ -143,31 +143,31 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  await bot.sendMessage(chatId, '📋 <b>Copia e cola abaixo (toque para copiar):</b>', {
+ await bot.sendMessage(chatId, '<b>⚡ Para liberar seu acesso agora:</b>\n\n' +
+  '1. Toque e copie a chave Pix abaixo.\n' +
+  '2. Realize o pagamento.\n' +
+  '3. Me envie o comprovante no botão para receber o link do grupo na hora.', {
+  parse_mode: 'HTML',
+  disable_web_page_preview: true
+});
+
+  await bot.sendMessage(chatId, '<code>🔑51986303107</code>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true
   });
 
-  await bot.sendMessage(chatId, '<code>51986303107</code>', {
+ await bot.sendMessage(
+  chatId,
+  '<b>Confirme seu envio clicando abaixo:</b>',
+  {
     parse_mode: 'HTML',
-    disable_web_page_preview: true
-  });
-
-  await bot.sendMessage(chatId, '🔥 <b>Envie o comprovante para receber o link do GRUPO 🤤🔥👇</b>', {
-    parse_mode: 'HTML',
-    disable_web_page_preview: false,
     reply_markup: {
       inline_keyboard: [
-        [
-          {
-            text: '🔥 Enviar comprovante 🔥',
-            url: TELEGRAM_CONTACT_URL
-          }
-        ]
-      ]
-    }
-  });
-}
+        [{ text: '🔥 Enviar comprovante 🔥', url: TELEGRAM_CONTACT_URL }],
+      ],
+    },
+  }
+);
 
 async function sendStartNotification(msg) {
   accessCount += 1;
