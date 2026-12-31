@@ -38,7 +38,10 @@ const bot = new TelegramBot(TOKEN, {
   }
 });
 
-const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExaEZrNbLdqIMy8rI-UxLXEteuf91tgQACZQgAAgweqEUEdaePhW9Orz0E';
+const VIDEO_FILE_IDS = [
+  'BAACAgEAAxkBAAExaEZrNbLdqIMy8rI-UxLXEteuf91tgQACZQgAAgweqEUEdaePhW9Orz0E',
+  'BAACAgEAAxkBAAExaadrNiZVkBz3zUf2mWf8uiKDuKafmAADEAAC0fOwRbztRQ-6FxgNPQQ'
+];
 
 const photos = [
   'https://drive.google.com/uc?export=view&id=1pl2AtBzxDI0FvQK5tAgJWueJzMnbaxVF',
@@ -80,7 +83,7 @@ let lastConflictLog = 0;
 
 function escapeHtml(text = '') {
   return String(text)
-    .replace(/&/g, '&amp;')
+    .replace(/&/g, '&')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -98,24 +101,25 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
-  // Envia o vídeo + as 4 fotos em bloco
-  const media = [
-    { type: 'video', media: VIDEO_FILE_ID },
-    ...photos.map((url) => ({
-      type: 'photo',
-      media: url
-    }))
-  ];
+  // Envia primeiro os vídeos individualmente para evitar falhas no sendMediaGroup
+  for (let i = 0; i < VIDEO_FILE_IDS.length; i++) {
+    try {
+      await bot.sendVideo(chatId, VIDEO_FILE_IDS[i]);
+    } catch (videoErr) {
+      console.error(`Erro ao enviar vídeo ${i + 1}:`, videoErr.message);
+    }
+  }
+
+  // Envia as fotos em bloco logo em seguida
+  const media = photos.map((url) => ({
+    type: 'photo',
+    media: url
+  }));
 
   try {
     await bot.sendMediaGroup(chatId, media);
   } catch (mediaGroupErr) {
-    console.error('Falha ao enviar mídia em bloco, tentando individualmente:', mediaGroupErr?.response?.body || mediaGroupErr.message);
-    try {
-      await bot.sendVideo(chatId, VIDEO_FILE_ID);
-    } catch (videoErr) {
-      console.error('Falha no vídeo:', videoErr.message);
-    }
+    console.error('Falha ao enviar fotos em bloco, tentando individualmente:', mediaGroupErr?.response?.body || mediaGroupErr.message);
     for (let i = 0; i < photos.length; i += 1) {
       try {
         await bot.sendPhoto(chatId, photos[i]);
