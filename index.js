@@ -80,6 +80,7 @@ const paymentText1 = [
 
 let accessCount = 0;
 let lastConflictLog = 0;
+let isShuttingDown = false;
 
 function escapeHtml(text = '') {
   return String(text)
@@ -119,7 +120,10 @@ async function sendSalesFlow(chatId) {
   try {
     await bot.sendMediaGroup(chatId, media);
   } catch (mediaGroupErr) {
-    console.error('Falha ao enviar fotos em bloco, tentando individualmente:', mediaGroupErr?.response?.body || mediaGroupErr.message);
+    console.error(
+      'Falha ao enviar fotos em bloco, tentando individualmente:',
+      mediaGroupErr?.response?.body || mediaGroupErr.message
+    );
     for (let i = 0; i < photos.length; i += 1) {
       try {
         await bot.sendPhoto(chatId, photos[i]);
@@ -173,7 +177,9 @@ async function sendStartNotification(msg) {
     ? ` (@${escapeHtml(msg.from.username)})`
     : '';
   const userId = msg.from?.id ?? 'desconhecido';
-  const timestamp = formatBrazilDateTime(new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000));
+  const timestamp = formatBrazilDateTime(
+    new Date((msg.date || Math.floor(Date.now() / 1000)) * 1000)
+  );
 
   const textoAviso = [
     `📊 <b>Novo acesso #${accessCount}</b>`,
@@ -189,7 +195,3 @@ async function sendStartNotification(msg) {
     });
   } catch (err) {
     console.error('Falha ao enviar notificação para o admin:', err.message);
-  }
-}
-
-bot.onText(/^\/start
