@@ -130,8 +130,8 @@ async function sendSalesFlow(chatId) {
 
   await bot.sendMessage(
     chatId,
-    '2️⃣ Assim que eu conferir o comprovante, mando o link do grupo NA HORA 🫱🏾‍🫲🏿\n' +
-      '1️⃣ Faça o Pix e clique no botão abaixo para enviar o comprovante.\n\n' +
+    '1️⃣ Faça o Pix e clique no botão abaixo para enviar o comprovante.\n' +
+      '2️⃣ Assim que eu conferir o comprovante, mando o link do grupo NA HORA 🫱🏾‍🫲🏿\n\n' +
       'Dúvidas? Chama no privado 🚨\n\n' +
       '<b>Pix celular 👇</b>\n' +
       '(<b>Thiago Moreno</b>)',
@@ -188,6 +188,18 @@ bot.onText(/^\/start(?:\s|$)/, async (msg) => {
   } catch (err) {
     console.error('Erro no fluxo /start:', err?.response?.body || err.message);
   }
+});
+
+// Captura automática de file_id (só responde para você / admin)
+bot.on('video', async (msg) => {
+  if (String(msg.from?.id) !== ADMIN_USER_ID) return;
+  const fileId = msg.video?.file_id;
+  if (!fileId) return;
+  await bot.sendMessage(
+    msg.chat.id,
+    `🎬 <b>file_id do vídeo:</b>\n<code>${fileId}</code>`,
+    { parse_mode: 'HTML' }
+  );
 });
 
 bot.on('polling_error', (err) => {
