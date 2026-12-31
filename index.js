@@ -51,23 +51,21 @@ const photos = [
 ];
 
 const salesText = [
-  '🔥 <b>Vem participar do grupo 😈🔥💦</b>',
+  '❇️ <b>GRUPO TEM VÁRIAS CASAS</b>',
+  '❇️ +2.000 VÍDEOS FEITOS PELOS PRÓPRIOS PARTICIPANTES',
+  '❇️ CONTATINHO DIRETO DAS GURIAS',
+  '❇️ CASAIS PROCURANDO OUTROS CASAIS',
+  '❇️ HÉTERO 🤫',
   '',
-  'Mais de 2.000 vídeos amadores',
+  '✨ <b>O que rola por lá</b> 🤩',
+  '✅ SWING',
+  '✅ JOB',
+  '✅ BRODERAGEM',
+  '✅ CONTEÚDO MEU',
   '',
-  'VÁRIOS CONTATOS DAS GURIAS DO JOB',
+  '📍 <b>Galera de Porto Alegre e região</b> 🏆',
   '',
-  'CASAIS PROCURANDO OUTROS CASAIS',
-  '',
-  '✨ <b>O que rolar por lá</b> 👇',
-  '• SWING',
-  '• JOB',
-  '• BRODERAGEM ',
-  '• CONTEÚDO MEU ',
-  '',
-  '💳 <b>PAGA UMA VEZ SÓ</b>  👇',
-  '',
-  'R$ 39,90 😈'
+  '💳 <b>PAGAMENTO ÚNICO: R$ 39,90</b> 🤑'
 ].join('\n');
 
 let accessCount = 0;
@@ -130,23 +128,12 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  await bot.sendMessage(
-    chatId,
-    '<b>⚡ Para liberar seu acesso agora:</b>\n\n' +
-      '1️⃣ Toque e copie a chave Pix abaixo (📲 celular — Thiago Moreno).\n' +
-      '2️⃣ Me envie o comprovante clicando no botão abaixo.',
-    {
-      parse_mode: 'HTML',
-      disable_web_page_preview: true
-    }
-  );
-
-  await bot.sendMessage(chatId, '<code>🔑51986303107</code>', {
+  await bot.sendMessage(chatId, '<code>51986303107</code>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true,
     reply_markup: {
       inline_keyboard: [
-        [{ text: '🔥 Enviar comprovante 🔥', url: TELEGRAM_CONTACT_URL }]
+        [{ text: '🔥 ENVIO DE COMPROVANTE 🔥', url: TELEGRAM_CONTACT_URL }]
       ]
     }
   });
