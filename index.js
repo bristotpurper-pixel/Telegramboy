@@ -127,7 +127,7 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  await bot.sendMessage(chatId, '<code>Chave Pix Thiago Moreno</code>', {
+  await bot.sendMessage(chatId, '<code>51986303107</code>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true
   });
