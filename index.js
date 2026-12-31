@@ -38,6 +38,8 @@ const bot = new TelegramBot(TOKEN, {
   }
 });
 
+const VIDEO_FILE_ID = 'BAACAgEAAxkBAAExaEZrNbLdqIMy8rI-UxLXEteuf91tgQACZQgAAgweqEUEdaePhW9Orz0E';
+
 const photos = [
   'https://drive.google.com/uc?export=view&id=1pl2AtBzxDI0FvQK5tAgJWueJzMnbaxVF',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
@@ -46,25 +48,31 @@ const photos = [
 ];
 
 const salesText = [
-  '🔥 <b>VEM PARTICIPAR DO GRUPO 😈🔥💦</b>',
+  '🔥 <b>Vem participar do grupo 😈🔥💦</b>',
   '',
-  '🎬 Mais de <b>1.000 vídeos</b> liberados — e você leva <b>3 GRUPOS EM 1 SÓ</b> 😋💥',
+  'Mais de 2.000 vídeos amadores',
   '',
-  '✨ <b>O que rola por lá</b> 👇',
-  '• 💃 Gurias do job',
-  '• 👩‍❤️‍👨 Casais',
-  '• 💋 Mulheres atrás de sexo',
-  '• 🏳️‍🌈 Gays',
-  '• 🔥 Trans',
+  'VÁRIOS CONTATOS DAS GURIAS DO JOB',
   '',
-  '💳 <b>Pagamento único: R$ 39,90</b> (sem mensalidade) ✅'
+  'CASAIS PROCURANDO OUTROS CASAIS',
+  '',
+  '✨ <b>O que rolar por lá</b> 👇',
+  '• Gurias do job',
+  '• Casais',
+  '• Mulheres atrás de sexo',
+  '• Trans',
+  '',
+  '💳 <b>PAGA UMA VEZ SÓ</b>  👇',
+  '',
+  'R$ 29,90 😈'
 ].join('\n');
 
 const paymentText1 = [
   '⚡ <b>Para entrar agora:</b>',
-  'Faça o Pix na chave Thiago Moreno celular',
   '',
-  '📲 <b>Após pagamento, envie o comprovante clicando no botão abaixo para liberar seu acesso imediato</b> ✈️👇🔥'
+  'Faça o Pix na chave ',
+  'Thiago Moreno ',
+  '📲celular'
 ].join('\n');
 
 let accessCount = 0;
@@ -72,7 +80,7 @@ let lastConflictLog = 0;
 
 function escapeHtml(text = '') {
   return String(text)
-    .replace(/&/g, '&')
+    .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -90,17 +98,24 @@ function formatBrazilDateTime(date = new Date()) {
 }
 
 async function sendSalesFlow(chatId) {
-  // Envia as 4 fotos diretamente
+  // Envia o vídeo + as 4 fotos em bloco
+  const media = [
+    { type: 'video', media: VIDEO_FILE_ID },
+    ...photos.map((url) => ({
+      type: 'photo',
+      media: url
+    }))
+  ];
+
   try {
-    await bot.sendMediaGroup(
-      chatId,
-      photos.map((url) => ({
-        type: 'photo',
-        media: url
-      }))
-    );
-  } catch (photosGroupErr) {
-    console.error('Falha ao enviar fotos em bloco, tentando individualmente:', photosGroupErr?.response?.body || photosGroupErr.message);
+    await bot.sendMediaGroup(chatId, media);
+  } catch (mediaGroupErr) {
+    console.error('Falha ao enviar mídia em bloco, tentando individualmente:', mediaGroupErr?.response?.body || mediaGroupErr.message);
+    try {
+      await bot.sendVideo(chatId, VIDEO_FILE_ID);
+    } catch (videoErr) {
+      console.error('Falha no vídeo:', videoErr.message);
+    }
     for (let i = 0; i < photos.length; i += 1) {
       try {
         await bot.sendPhoto(chatId, photos[i]);
@@ -132,7 +147,7 @@ async function sendSalesFlow(chatId) {
     disable_web_page_preview: true
   });
 
-  await bot.sendMessage(chatId, '🔥 <b>Envie o comprovante no privado:</b>', {
+  await bot.sendMessage(chatId, '🔥 <b>Envie o comprovante para receber o link do GRUPO 🤤🔥👇</b>', {
     parse_mode: 'HTML',
     disable_web_page_preview: false,
     reply_markup: {
