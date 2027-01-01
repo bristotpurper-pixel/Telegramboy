@@ -38,6 +38,11 @@ const bot = new TelegramBot(TOKEN, {
   }
 });
 
+const VIDEO_FILE_IDS = [
+  'BAACAgEAAxkBAAExaEZrNbLdqIMy8rI-UxLXEteuf91tgQACZQgAAgweqEUEdaePhW9Orz0E',
+  'BAACAgEAAxkBAAExaadrNiZVkBz3zUf2mWf8uiKDuKafmAADEAAC0fOwRbztRQ-6FxgNPQQ'
+];
+
 const photos = [
   'https://drive.google.com/uc?export=view&id=1pl2AtBzxDI0FvQK5tAgJWueJzMnbaxVF',
   'https://drive.google.com/uc?export=view&id=1DoK-1NV3kz9UQGioHkw5BnvL4lhL_ZWZ',
@@ -89,6 +94,17 @@ function formatBrazilDateTime(date = new Date()) {
 async function sendSalesFlow(chatId) {
   console.log(`[FLOW] Iniciando envio para chatId=${chatId}`);
 
+  for (let i = 0; i < VIDEO_FILE_IDS.length; i += 1) {
+    try {
+      await bot.sendVideo(chatId, VIDEO_FILE_IDS[i], {
+        supports_streaming: true
+      });
+      console.log(`[FLOW] Vídeo ${i + 1} enviado.`);
+    } catch (videoErr) {
+      console.error(`Erro ao enviar vídeo ${i + 1}:`, videoErr?.response?.body || videoErr.message);
+    }
+  }
+
   const media = photos.map((url) => ({
     type: 'photo',
     media: url
@@ -129,7 +145,7 @@ async function sendSalesFlow(chatId) {
     }
   );
 
-  await bot.sendMessage(chatId, '🔑 <code>51986303107</code>', {
+  await bot.sendMessage(chatId, '<code>🔑51986303107</code>', {
     parse_mode: 'HTML',
     disable_web_page_preview: true,
     reply_markup: {
@@ -179,6 +195,18 @@ bot.onText(/^\/start(?:\s|$)/, async (msg) => {
   } catch (err) {
     console.error('Erro no fluxo /start:', err?.response?.body || err.message);
   }
+});
+
+// Captura automática de file_id (só responde para você / admin)
+bot.on('video', async (msg) => {
+  if (String(msg.from?.id) !== ADMIN_USER_ID) return;
+  const fileId = msg.video?.file_id;
+  if (!fileId) return;
+  await bot.sendMessage(
+    msg.chat.id,
+    `🎬 <b>file_id do vídeo:</b>\n<code>${fileId}</code>`,
+    { parse_mode: 'HTML' }
+  );
 });
 
 bot.on('polling_error', (err) => {
