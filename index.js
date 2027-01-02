@@ -68,10 +68,9 @@ const salesText = [
   '',
   '📍 <b>Galera de Porto Alegre e região</b> 🏆',
   '',
-  '💳 <b>PAGAMENTO ÚNICO:   
-'',
-👉R$ 39,90</b> 🤑'
-].join('\n');
+   '💳 <b>PAGAMENTO ÚNICO:',
+  '',
+  '👉 R$ 39,90</b> 🤑'
 
 let accessCount = 0;
 let lastConflictLog = 0;
