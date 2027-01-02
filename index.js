@@ -1,7 +1,4 @@
-Script com vídeo
-
-
- try {
+try {
   require('dotenv').config();
 } catch (_) {}
 
@@ -68,9 +65,10 @@ const salesText = [
   '',
   '📍 <b>Galera de Porto Alegre e região</b> 🏆',
   '',
-   '💳 <b>PAGAMENTO ÚNICO:',
+  '💳 <b>PAGAMENTO ÚNICO:',
   '',
   '👉 R$ 39,90</b> 🤑'
+].join('\n');
 
 let accessCount = 0;
 let lastConflictLog = 0;
